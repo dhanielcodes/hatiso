@@ -8,10 +8,8 @@ export interface ToastMessage {
 }
 
 interface UiState {
-  language: string;
   isMobileMenuOpen: boolean;
   toasts: ToastMessage[];
-  setLanguage: (lang: string) => void;
   setMobileMenuOpen: (isOpen: boolean) => void;
   toggleMobileMenu: () => void;
   showToast: (toast: Omit<ToastMessage, 'id'>) => void;
@@ -19,11 +17,9 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>((set) => ({
-  language: 'English',
   isMobileMenuOpen: false,
   toasts: [],
 
-  setLanguage: (lang) => set({ language: lang }),
   setMobileMenuOpen: (isOpen) => set({ isMobileMenuOpen: isOpen }),
   toggleMobileMenu: () => set((state) => ({ isMobileMenuOpen: !state.isMobileMenuOpen })),
 

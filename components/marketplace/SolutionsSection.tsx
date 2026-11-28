@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSectionVisible } from "@/lib/queries/useMarketplace";
+import { useMarketplacePageConfiguration, useSectionVisible } from "@/lib/queries/useMarketplace";
 
 interface SlideData {
   badge: string;
@@ -51,7 +51,8 @@ const BUSINESS_SLIDES: SlideData[] = [
       "Onboard your business onto Hatiso and reach people already looking for services like yours.",
     buttonText: "Contact Us",
     buttonHref: "/contact",
-    imageSrc: "/images/market-place/put-your-services-in-front.png",
+    // Same image as the second business slide, so both business slides match.
+    imageSrc: "/images/market-place/manage-your-transactions.png",
     imageAlt: "Put your services in front of every Hatiso user",
     imagePosition: "right",
   },
@@ -69,47 +70,49 @@ const BUSINESS_SLIDES: SlideData[] = [
 ];
 
 /**
- * Personal and Business solutions. The page configuration controls each tab: AUDIENCE is Personal and BUSINESS is
- * Business. With one hidden the switcher goes and the other tab shows on its own; with both hidden the section goes.
+ * Personal and Business solutions, one card under the other (no tabs). The page configuration controls each card:
+ * AUDIENCE is Personal and BUSINESS is Business; with both hidden the section goes.
+ * The navbar links to them with /#personal and /#business.
  */
 export default function SolutionsSection() {
   const showPersonal = useSectionVisible("AUDIENCE");
   const showBusiness = useSectionVisible("BUSINESS");
-  const [chosenTab, setActiveTab] = useState<"personal" | "business">(
-    "personal",
-  );
-  const activeTab = showPersonal && showBusiness ? chosenTab : showPersonal ? "personal" : "business";
+  const { isPending } = useMarketplacePageConfiguration();
   const [individualSlide, setIndividualSlide] = useState(0);
   const [businessSlide, setBusinessSlide] = useState(0);
   const [isHoveredIndividual, setIsHoveredIndividual] = useState(false);
   const [isHoveredBusiness, setIsHoveredBusiness] = useState(false);
 
-  // Auto-animate Individual section slides every 4.2 seconds when Personal tab is active
+  // Auto-advance the Personal slides every 4.2 seconds, pausing on hover
   useEffect(() => {
-    if (activeTab !== "personal" || isHoveredIndividual) return;
+    if (isHoveredIndividual) return;
     const timer = setInterval(() => {
       setIndividualSlide((prev) => (prev + 1) % INDIVIDUAL_SLIDES.length);
     }, 4200);
     return () => clearInterval(timer);
-  }, [activeTab, isHoveredIndividual]);
+  }, [isHoveredIndividual]);
 
-  // Auto-animate Business section slides every 4.2 seconds when Business tab is active
+  // Auto-advance the Business slides every 4.2 seconds, pausing on hover
   useEffect(() => {
-    if (activeTab !== "business" || isHoveredBusiness) return;
+    if (isHoveredBusiness) return;
     const timer = setInterval(() => {
       setBusinessSlide((prev) => (prev + 1) % BUSINESS_SLIDES.length);
     }, 4200);
     return () => clearInterval(timer);
-  }, [activeTab, isHoveredBusiness]);
+  }, [isHoveredBusiness]);
 
-  const handleTabChange = (tab: "personal" | "business") => {
-    setActiveTab(tab);
-    if (tab === "personal") {
-      setIndividualSlide(0);
-    } else {
-      setBusinessSlide(0);
-    }
-  };
+  // Landing on /#personal or /#business: the cards only render once the page configuration has loaded, so the
+  // browser couldn't scroll to them on load. Scroll there now (or to the section if that card is hidden).
+  useEffect(() => {
+    if (isPending) return;
+    const hash = window.location.hash;
+    if (hash !== "#personal" && hash !== "#business") return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(hash.slice(1)) ?? document.getElementById("solutions");
+      target?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isPending]);
 
   if (!showPersonal && !showBusiness) return null;
 
@@ -118,44 +121,18 @@ export default function SolutionsSection() {
       id="solutions"
       className="relative bg-surface px-4 py-20 sm:px-8 lg:px-20 xl:px-28 text-slate-900 overflow-hidden lg:overflow-visible"
     >
-      <div className="hz-reveal mx-auto max-w-7xl">
-        {/* Segmented Control Pill: [ Personal | Business ], only when both tabs are visible */}
-        <div className={`mb-12 items-center justify-start ${showPersonal && showBusiness ? "flex" : "hidden"}`}>
-          <div className="inline-flex items-center rounded-xl bg-tone-55 p-1 shadow-inner">
-            <button
-              onClick={() => handleTabChange("personal")}
-              className={`rounded-lg px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 ${
-                activeTab === "personal"
-                  ? "bg-surface text-ink-729 shadow-sm"
-                  : "text-slate-500 hover:text-ink-729"
-              }`}
-            >
-              Personal
-            </button>
-            <button
-              onClick={() => handleTabChange("business")}
-              className={`rounded-lg px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 ${
-                activeTab === "business"
-                  ? "bg-surface text-ink-729 shadow-sm"
-                  : "text-slate-500 hover:text-ink-729"
-              }`}
-            >
-              Business
-            </button>
-          </div>
-        </div>
-
+      <div className="mx-auto max-w-7xl">
         {/* ============================================================== */}
-        {/* CONDITIONAL CARD DISPLAY BASED ON ACTIVE TAB */}
+        {/* PERSONAL CARD, THEN BUSINESS CARD (each shown when the page configuration has it visible) */}
         {/* ============================================================== */}
 
-        {/* 1. PERSONAL TAB CARD */}
-        {activeTab === "personal" && (
+        {/* 1. PERSONAL CARD */}
+        {showPersonal && (
           <div
-            id="personal-card"
+            id="personal"
             onMouseEnter={() => setIsHoveredIndividual(true)}
             onMouseLeave={() => setIsHoveredIndividual(false)}
-            className="relative my-8 lg:my-14 rounded-3xl bg-tone-55 p-8 sm:p-12 lg:px-14 lg:py-16 min-h-[480px] sm:min-h-[500px] lg:min-h-[520px] flex items-center overflow-visible transition-all duration-500"
+            className="hz-reveal relative my-8 scroll-mt-28 lg:my-14 rounded-3xl bg-tone-55 p-8 sm:p-12 lg:px-14 lg:py-16 min-h-[480px] sm:min-h-[500px] lg:min-h-[520px] grid items-center overflow-visible"
           >
             {INDIVIDUAL_SLIDES.map((slide, index) => {
               const isActive = individualSlide === index;
@@ -164,10 +141,11 @@ export default function SolutionsSection() {
               return (
                 <div
                   key={index}
-                  className={`w-full grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-8 transition-all duration-700 ease-in-out ${
-                    isActive
-                      ? "opacity-100 translate-x-0 relative z-10 pointer-events-auto"
-                      : "opacity-0 absolute inset-0 p-8 sm:p-12 lg:px-14 lg:py-16 z-0 pointer-events-none"
+                  // Every slide sits in the same grid cell, so the card keeps the tallest slide's height and the page
+                  // doesn't jump as the slides change; only opacity animates.
+                  aria-hidden={!isActive}
+                  className={`relative w-full [grid-area:1/1] grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-8 transition-opacity duration-700 ease-in-out ${
+                    isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
                   }`}
                 >
                   {/* SLIDE 1 (Built around your everyday life): Visual on Left, Text on Right (NO POP OUT, standard layout) */}
@@ -338,13 +316,13 @@ export default function SolutionsSection() {
           </div>
         )}
 
-        {/* 2. BUSINESS TAB CARD */}
-        {activeTab === "business" && (
+        {/* 2. BUSINESS CARD */}
+        {showBusiness && (
           <div
-            id="business-card"
+            id="business"
             onMouseEnter={() => setIsHoveredBusiness(true)}
             onMouseLeave={() => setIsHoveredBusiness(false)}
-            className="relative my-8 lg:my-14 rounded-3xl bg-tone-55 p-8 sm:p-12 lg:px-14 lg:py-16 min-h-[480px] sm:min-h-[500px] lg:min-h-[520px] flex items-center overflow-visible transition-all duration-500"
+            className="hz-reveal relative mt-20 mb-8 scroll-mt-28 sm:mt-24 lg:mt-60 lg:mb-14 rounded-3xl bg-tone-55 p-8 sm:p-12 lg:px-14 lg:py-16 min-h-[480px] sm:min-h-[500px] lg:min-h-[520px] grid items-center overflow-visible"
           >
             {BUSINESS_SLIDES.map((slide, index) => {
               const isActive = businessSlide === index;
@@ -353,10 +331,11 @@ export default function SolutionsSection() {
               return (
                 <div
                   key={index}
-                  className={`w-full grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-8 transition-all duration-700 ease-in-out ${
-                    isActive
-                      ? "opacity-100 translate-x-0 relative z-10 pointer-events-auto"
-                      : "opacity-0 absolute inset-0 p-8 sm:p-12 lg:px-14 lg:py-16 z-0 pointer-events-none"
+                  // Every slide sits in the same grid cell, so the card keeps the tallest slide's height and the page
+                  // doesn't jump as the slides change; only opacity animates.
+                  aria-hidden={!isActive}
+                  className={`relative w-full [grid-area:1/1] grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-8 transition-opacity duration-700 ease-in-out ${
+                    isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
                   }`}
                 >
                   {/* SLIDE 1 (Manage your transactions): DRAMATIC POP OUT ON LEFT (extending top, bottom, and BEYOND LEFT EDGE) */}
@@ -437,8 +416,8 @@ export default function SolutionsSection() {
                           <Image
                             src={slide.imageSrc}
                             alt={slide.imageAlt}
-                            width={461}
-                            height={481}
+                            width={567}
+                            height={500}
                             className="h-auto w-full object-contain"
                             priority
                           />

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { Globe, Menu, X, ChevronDown, User as UserIcon, LogOut, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { Menu, X, ChevronDown, User as UserIcon, LogOut, LayoutDashboard, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '@/lib/store/authStore';
 import { useUiStore } from '@/lib/store/uiStore';
 import HatisoLogo from '@/components/brand/HatisoLogo';
@@ -12,11 +12,8 @@ export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuthStore();
-  const { language, setLanguage, isMobileMenuOpen, toggleMobileMenu, setMobileMenuOpen } = useUiStore();
-  const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
+  const { isMobileMenuOpen, toggleMobileMenu, setMobileMenuOpen } = useUiStore();
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
-
-  const languages = ['English', 'Français', 'Español'];
 
   return (
     <header className="relative z-50 w-full bg-transparent px-4 py-5 sm:px-8 lg:px-14">
@@ -28,13 +25,13 @@ export default function Navbar() {
           {/* Desktop Navigation Links */}
           <nav className="hidden items-center gap-7 md:flex">
             <Link
-              href="/#solutions"
+              href="/#personal"
               className="text-sm font-medium text-white transition-colors hover:text-brand-305"
             >
               Personal
             </Link>
             <Link
-              href="/#solutions"
+              href="/#business"
               className="text-sm font-medium text-slate-300 transition-colors hover:text-brand-305"
             >
               Business
@@ -62,38 +59,6 @@ export default function Navbar() {
           >
             Contact us
           </Link>
-
-          {/* Language Selector */}
-          <div className="relative">
-            <button
-              onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)}
-              className="flex items-center gap-1.5 text-sm font-medium text-slate-300 transition-colors hover:text-white"
-              aria-label="Change language"
-            >
-              <span>{language}</span>
-              <Globe className="h-4 w-4 text-slate-400" />
-            </button>
-
-            {isLangDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-32 rounded-lg border border-slate-700/80 bg-ink-709 py-1 shadow-xl backdrop-blur-md">
-                {languages.map((lang) => (
-                  <button
-                    key={lang}
-                    onClick={() => {
-                      setLanguage(lang);
-                      setIsLangDropdownOpen(false);
-                    }}
-                    className={`block w-full px-4 py-1.5 text-left text-xs transition-colors ${language === lang
-                      ? 'bg-brand-361/20 font-semibold text-brand-361'
-                      : 'text-slate-200 hover:bg-slate-700/40'
-                      }`}
-                  >
-                    {lang}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
 
           {/* Auth Action Buttons */}
           {isAuthenticated && user ? (
@@ -185,14 +150,14 @@ export default function Navbar() {
         <div className="mt-4 rounded-2xl border border-slate-700/80 bg-ink-721/95 p-5 shadow-2xl backdrop-blur-xl md:hidden">
           <nav className="flex flex-col gap-3">
             <Link
-              href="/#solutions"
+              href="/#personal"
               onClick={() => setMobileMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-white hover:bg-slate-700/40"
             >
               Personal
             </Link>
             <Link
-              href="/#solutions"
+              href="/#business"
               onClick={() => setMobileMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white"
             >

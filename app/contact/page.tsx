@@ -61,7 +61,8 @@ export default function ContactPage() {
             Let&apos;s build with you
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            Questions, support, or partnership enquiries, our team replies within one business day.
+            Want to offer your services on Hatiso or partner with us? Tell us about your business and our team will
+            reply within one business day.
           </p>
         </div>
       </div>
@@ -71,9 +72,13 @@ export default function ContactPage() {
           <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-6 xl:col-span-6">
               <div className="w-full max-w-[500px] rounded-3xl border border-slate-200/60 bg-tone-56 px-6 pt-10 pb-20 shadow-xs sm:px-10 sm:pt-12 sm:pb-28">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl mb-8">
+                <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                   Contact our team
                 </h2>
+                <p className="mt-2 mb-8 text-sm leading-relaxed text-slate-600">
+                  This form is for businesses expressing interest in working with Hatiso, such as billers, banks
+                  and partners. Need help with a payment? Sign in and visit Support.
+                </p>
 
                 {isSubmitted ? (
                   <div className="my-8 rounded-2xl bg-surface p-8 text-center shadow-xs">

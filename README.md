@@ -18,6 +18,7 @@ This README is for frontend developers joining the project. It covers how to run
 - [Banks](#banks)
 - [Support](#support)
 - [Contact form](#contact-form)
+- [Legal pages and cookie consent](#legal-pages-and-cookie-consent)
 - [Home page configuration](#home-page-configuration)
 - [Endpoint structure](#endpoint-structure)
 - [Forms](#forms)
@@ -267,6 +268,8 @@ The dashboard support module uses the individual support API (`lib/api/support.t
 
 The public Contact form (`/contact`; `/contact-us` redirects there) is sent to `POST /api/public/expressions-of-interest`. No sign-in is needed.
 
+It is for **businesses expressing interest** in working with Hatiso (billers, banks, partners), not customer support. The page header and the subtext under "Contact our team" say so, and point customers who need help with a payment to Support in the dashboard.
+
 | Field | Form label | Notes |
 | --- | --- | --- |
 | `contactName` | Your name | Required |
@@ -285,6 +288,23 @@ The public Contact form (`/contact`; `/contact-us` redirects there) is sent to `
 
 ---
 
+## Legal pages and cookie consent
+
+**Terms of use (`/terms`) and Privacy policy (`/privacy`)** are linked from the footer and the sign-up form.
+- Both use `components/legal/LegalPage.tsx`: the dark header with the navbar, an "On this page" contents list (sticky beside the text on wide screens), numbered sections with anchors, and a link to Contact.
+- The copy is **placeholder text**, and each page says so in a note at the top. Replace the `SECTIONS` arrays in `app/terms/page.tsx` and `app/privacy/page.tsx` with the signed-off text, and update the `updated` date.
+- The Privacy policy's Cookies section has the id `cookies`, so `/privacy#cookies` opens it (the cookie banner links there).
+
+**Cookie banner** (`components/CookieConsentBanner.tsx`, mounted in `app/providers.tsx` so it covers every page):
+- It shows on a visitor's first visit until they choose **Accept all** or **Essential only**, then stays hidden.
+- The choice is kept in this browser under the `localStorage` key `hasito_cookie_consent` (`'all'` or `'essential'`). If storage is blocked, the choice lasts for that visit only. To see the banner again, remove the key or clear the site's data.
+- `lib/consent/cookieConsent.ts` has `getCookieConsent()`, `setCookieConsent()` and the `useCookieConsent()` hook. There are no analytics cookies yet. When analytics is added, load it only when the consent is `'all'`.
+- Nothing renders during server rendering, so the page doesn't flash the banner for visitors who already chose.
+
+The navbar's **language switch** (English / Français / Español) has been removed, along with `language` in `lib/store/uiStore.ts`; the site is English only.
+
+---
+
 ## Home page configuration
 
 What every visitor sees on the home page (`/`) comes from `GET /api/public/marketplace/page-configuration` (public, no sign-in). Code: `lib/api/marketplace.ts`, hooks in `lib/queries/useMarketplace.ts`, and `components/marketplace/PageSection.tsx`.
@@ -293,8 +313,8 @@ What every visitor sees on the home page (`/`) comes from `GET /api/public/marke
 | --- | --- |
 | `FEATURED_DIGITAL_SERVICES` | Popular Categories (`PopularCategories`) |
 | `FEATURED_BANKS` | Banks section (`BanksSection`) |
-| `AUDIENCE` | The Personal tab of Solutions (`SolutionsSection`) |
-| `BUSINESS` | The Business tab of Solutions. With only one of the two tabs visible, the Personal/Business switcher is hidden and that tab shows alone; with neither, the section is left out. |
+| `AUDIENCE` | The Personal card of Solutions (`SolutionsSection`), anchor `/#personal` |
+| `BUSINESS` | The Business card of Solutions, anchor `/#business`. The two cards show one under the other (no tabs); with neither visible, the section is left out. |
 | `CTA` | Call-to-action banner (`CtaBanner`) |
 
 - **Page loader:** `components/marketplace/HomePageLoader.tsx` covers the whole home page (logo and spinner) until the configuration answers, then fades out, so visitors never see sections appear or disappear. Scrolling is locked while it shows. A failed load also ends it.
@@ -304,6 +324,13 @@ What every visitor sees on the home page (`/`) comes from `GET /api/public/marke
 - **Featured services** (`featuredServices`): ids such as `AIRTIME`, `DATA`, `CABLE_TV`, `INTERNET_SERVICES`, `ELECTRICITY`, `EDUCATION`, `INSURANCE` and `OTHER_SERVICES` (each service's `featureId` in `lib/digitalServices/categoryServices.ts`). An API category (e.g. `TELCO`, giving Airtime and Data) or a service slug also match, ignoring case. With a list, the services grid shows only the visible ones, in the list's order, so a service left out of the list is hidden. With an empty list it shows every service.
 - **Nothing left to show:** when a featured list is set but none of its entries can be shown (all hidden, or ids that no longer exist), that section is left out.
 - **Hooks:** `useMarketplacePageConfiguration()` (cached for a minute), `useSectionVisible(id)`, and `pickFeatured(items, featured, idsOf)`.
+
+
+**Solutions cards** (`components/marketplace/SolutionsSection.tsx`):
+- The navbar's Personal and Business links go to `/#personal` and `/#business`. The cards appear only after the page configuration loads, so the section scrolls to the card from the address once it does. If that card is hidden, it scrolls to the section instead.
+- Each card is a carousel that changes every 4.2s and pauses on hover. All slides share one grid cell, so a card is always as tall as its tallest slide and the page doesn't move when the slide changes.
+- Both Business slides use the dashboard image (`manage-your-transactions.png`) so they match.
+- The Business card has a larger top margin (`lg:mt-60` on wide screens) because the slide images stick out above and below the cards.
 
 ---
 
@@ -630,7 +657,7 @@ Rules:
 | --- | --- |
 | Data from the backend | React Query, through hooks in `lib/queries` |
 | Session (token, logged-in user, `login`, `logout`) | `lib/store/authStore.ts` (Zustand, persisted to `localStorage`) |
-| UI state (mobile menu, language) | `lib/store/uiStore.ts` |
+| UI state (mobile menu, toasts) | `lib/store/uiStore.ts` |
 | Marketplace search / selected category | `lib/store/marketplaceStore.ts` |
 | Form state | Formik |
 
