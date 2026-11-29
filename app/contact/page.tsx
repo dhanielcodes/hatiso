@@ -1,32 +1,41 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { Formik, Form } from 'formik';
-import { MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
-import Navbar from '@/components/marketplace/Navbar';
-import Footer from '@/components/marketplace/Footer';
-import CtaBanner from '@/components/marketplace/CtaBanner';
-import { TextField, PhoneField, TextAreaField, SelectField, SubmitButton } from '@/components/forms';
-import { contactSchema, ContactFormValues } from '@/lib/validation/schemas';
-import { TENANT_TYPES, buildExpressionOfInterest } from '@/lib/api/expressionsOfInterest';
-import { useSubmitExpressionOfInterest } from '@/lib/queries/useExpressionsOfInterest';
+import React, { useState } from "react";
+import { Formik, Form } from "formik";
+import { MapPin, CheckCircle2, ArrowRight } from "lucide-react";
+import Navbar from "@/components/marketplace/Navbar";
+import Footer from "@/components/marketplace/Footer";
+import CtaBanner from "@/components/marketplace/CtaBanner";
+import {
+  TextField,
+  PhoneField,
+  TextAreaField,
+  SelectField,
+  SubmitButton,
+} from "@/components/forms";
+import { contactSchema, ContactFormValues } from "@/lib/validation/schemas";
+import {
+  TENANT_TYPES,
+  buildExpressionOfInterest,
+} from "@/lib/api/expressionsOfInterest";
+import { useSubmitExpressionOfInterest } from "@/lib/queries/useExpressionsOfInterest";
 
 const initialValues: ContactFormValues = {
-  contactName: '',
-  contactRole: '',
-  email: '',
-  phone: '',
-  organisation: '',
-  tenantType: '',
-  country: 'Nigeria',
-  website: '',
-  message: '',
+  contactName: "",
+  contactRole: "",
+  email: "",
+  phone: "",
+  organisation: "",
+  tenantType: "",
+  country: "Nigeria",
+  website: "",
+  message: "",
 };
 
 /** Contact page. The form is sent to POST /api/public/expressions-of-interest; the confirmation shows once it's accepted. */
 export default function ContactPage() {
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [submittedName, setSubmittedName] = useState('');
+  const [submittedName, setSubmittedName] = useState("");
   const submit = useSubmitExpressionOfInterest();
 
   return (
@@ -56,13 +65,15 @@ export default function ContactPage() {
         <Navbar />
 
         <div className="relative z-10 mx-auto max-w-4xl px-4 pt-8 pb-16 text-center sm:px-6 sm:pt-12 sm:pb-20">
-          <p className="text-3xl font-bold text-brand-361 lg:text-6xl">Reach out</p>
+          <p className="text-3xl font-bold text-brand-361 lg:text-6xl">
+            Reach out
+          </p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
             Let&apos;s build with you
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            Want to offer your services on Hatiso or partner with us? Tell us about your business and our team will
-            reply within one business day.
+            Want to offer your services on Hatiso or partner with us? Tell us
+            about your business and our team will reply within one business day.
           </p>
         </div>
       </div>
@@ -76,8 +87,9 @@ export default function ContactPage() {
                   Contact our team
                 </h2>
                 <p className="mt-2 mb-8 text-sm leading-relaxed text-slate-600">
-                  This form is for businesses expressing interest in working with Hatiso, such as billers, banks
-                  and partners. Need help with a payment? Sign in and visit Support.
+                  This form is for businesses expressing interest in working
+                  with Hatiso, such as billers, banks and partners. Need help
+                  with a payment? Sign in and visit Support.
                 </p>
 
                 {isSubmitted ? (
@@ -89,8 +101,9 @@ export default function ContactPage() {
                       Message Sent Successfully!
                     </h3>
                     <p className="mt-1.5 text-xs text-slate-600 sm:text-sm">
-                      Thank you for reaching out, {submittedName || 'there'}. Our team will review
-                      your enquiry and get back to you within one business day.
+                      Thank you for reaching out, {submittedName || "there"}.
+                      Our team will review your enquiry and get back to you
+                      within one business day.
                     </p>
                     <button
                       type="button"
@@ -107,7 +120,9 @@ export default function ContactPage() {
                     validationSchema={contactSchema}
                     onSubmit={async (values, helpers) => {
                       try {
-                        await submit.mutateAsync(buildExpressionOfInterest(values));
+                        await submit.mutateAsync(
+                          buildExpressionOfInterest(values),
+                        );
                         setSubmittedName(values.contactName.trim());
                         setIsSubmitted(true);
                         helpers.resetForm();
@@ -118,10 +133,22 @@ export default function ContactPage() {
                   >
                     <Form className="space-y-6" noValidate>
                       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                        <TextField name="contactName" label="Your name" placeholder="Enter your full name" autoComplete="name" />
+                        <TextField
+                          name="contactName"
+                          label="Your name"
+                          placeholder="Enter your full name"
+                          autoComplete="name"
+                        />
                         <TextField
                           name="contactRole"
-                          label={<>Your role <span className="font-normal text-slate-500">(optional)</span></>}
+                          label={
+                            <>
+                              Your role{" "}
+                              <span className="font-normal text-slate-500">
+                                (optional)
+                              </span>
+                            </>
+                          }
                           placeholder="e.g. Head of Payments"
                           autoComplete="organization-title"
                         />
@@ -142,22 +169,42 @@ export default function ContactPage() {
                       />
 
                       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                        <TextField name="organisation" label="Organisation" placeholder="Enter your organisation" autoComplete="organization" />
+                        <TextField
+                          name="organisation"
+                          label="Organisation"
+                          placeholder="Enter your organisation"
+                          autoComplete="organization"
+                        />
                         <SelectField
                           name="tenantType"
                           label="Organisation type"
                           placeholder="Choose a type"
-                          options={TENANT_TYPES.map((t) => ({ value: t, label: t }))}
+                          options={TENANT_TYPES.map((t) => ({
+                            value: t,
+                            label: t,
+                          }))}
                         />
                       </div>
 
                       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                        <TextField name="country" label="Country" placeholder="Enter your country" autoComplete="country-name" />
+                        <TextField
+                          name="country"
+                          label="Country"
+                          placeholder="Enter your country"
+                          autoComplete="country-name"
+                        />
                         <TextField
                           name="website"
                           type="url"
                           inputMode="url"
-                          label={<>Website <span className="font-normal text-slate-500">(optional)</span></>}
+                          label={
+                            <>
+                              Website{" "}
+                              <span className="font-normal text-slate-500">
+                                (optional)
+                              </span>
+                            </>
+                          }
                           placeholder="e.g. example.com"
                           autoComplete="url"
                         />
@@ -190,23 +237,25 @@ export default function ContactPage() {
                   Interested in switching? Speak to our friendly team
                 </p>
                 <a
-                  href="mailto:Xnett@untitledUI.com"
+                  href="mailto:Info@hatiso.com"
                   className="mt-1.5 block text-base font-bold text-slate-900 underline underline-offset-4 decoration-slate-400 transition-colors hover:text-brand-318 hover:decoration-brand-318"
                 >
-                  Xnett@untitledUI.com
+                  Info@hatiso.com
                 </a>
               </div>
 
               <div>
-                <h3 className="text-lg font-bold text-slate-900">Email support</h3>
+                <h3 className="text-lg font-bold text-slate-900">
+                  Email support
+                </h3>
                 <p className="mt-1 text-sm font-normal text-slate-600">
                   Email us and we&apos;ll get back to you within 24 hours.
                 </p>
                 <a
-                  href="mailto:Support@untitledUI.com"
+                  href="mailto:Info@hatiso.com"
                   className="mt-1.5 block text-base font-bold text-slate-900 underline underline-offset-4 decoration-slate-400 transition-colors hover:text-brand-318 hover:decoration-brand-318"
                 >
-                  Support@untitledUI.com
+                  Info@hatiso.com
                 </a>
               </div>
 
@@ -246,7 +295,10 @@ export default function ContactPage() {
       </section>
 
       <div className="bg-ink-662">
-        <CtaBanner secondaryButtonText="Sign in" secondaryButtonHref="/auth/login" />
+        <CtaBanner
+          secondaryButtonText="Sign in"
+          secondaryButtonHref="/auth/login"
+        />
         <Footer />
       </div>
     </div>
