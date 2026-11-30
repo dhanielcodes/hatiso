@@ -106,11 +106,28 @@ export default function SolutionsSection() {
     if (isPending) return;
     const hash = window.location.hash;
     if (hash !== "#personal" && hash !== "#business") return;
-    const frame = requestAnimationFrame(() => {
+    const scrollToCard = () => {
       const target = document.getElementById(hash.slice(1)) ?? document.getElementById("solutions");
       target?.scrollIntoView({ block: "start" });
-    });
-    return () => cancelAnimationFrame(frame);
+    };
+    const frame = requestAnimationFrame(scrollToCard);
+    // Sections above (banks, images) can still be loading and push the card down, so keep it in place while the
+    // page settles, for up to 2 seconds or until the visitor scrolls themselves.
+    const observer = new ResizeObserver(scrollToCard);
+    observer.observe(document.body);
+    const stop = () => observer.disconnect();
+    const timer = setTimeout(stop, 2000);
+    window.addEventListener("wheel", stop, { once: true, passive: true });
+    window.addEventListener("touchstart", stop, { once: true, passive: true });
+    window.addEventListener("keydown", stop, { once: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      stop();
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("keydown", stop);
+    };
   }, [isPending]);
 
   if (!showPersonal && !showBusiness) return null;
