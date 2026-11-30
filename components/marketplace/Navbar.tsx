@@ -65,11 +65,7 @@ export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuthStore();
-  const { isMobileMenuOpen, toggleMobileMenu, setMobileMenuOpen, setSolutionsTab } = useUiStore();
-  // "For Business" opens the Business tab of the home page's Solutions section.
-  const onNavClick = (href: string) => {
-    if (href === '/#business') setSolutionsTab('business');
-  };
+  const { isMobileMenuOpen, toggleMobileMenu, setMobileMenuOpen } = useUiStore();
   const [accountOpen, setAccountOpen] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
   const cancelSignOut = useCallback(() => setConfirmOut(false), []);
@@ -102,7 +98,6 @@ export default function Navbar() {
                 <Link
                   key={link.label}
                   href={link.href}
-                  onClick={() => onNavClick(link.href)}
                   aria-current={active ? 'page' : undefined}
                   className={`whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-medium transition-colors ${
                     active ? 'bg-graphite text-cloud' : 'text-silver hover:bg-graphite hover:text-cloud'
@@ -215,10 +210,7 @@ export default function Navbar() {
               <Link
                 key={link.label}
                 href={link.href}
-                onClick={() => {
-                  onNavClick(link.href);
-                  setMobileMenuOpen(false);
-                }}
+                onClick={() => setMobileMenuOpen(false)}
                 aria-current={isActive(link.match) ? 'page' : undefined}
                 className="flex min-h-14 items-center justify-between border-b border-graphite text-xl font-medium text-cloud"
               >

@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useMarketplacePageConfiguration, useSectionVisible } from "@/lib/queries/useMarketplace";
-import { useUiStore, type SolutionsTab } from "@/lib/store/uiStore";
 
 interface SlideData {
   badge: string;
@@ -71,58 +70,48 @@ const BUSINESS_SLIDES: SlideData[] = [
 ];
 
 /**
- * Personal and Business solutions behind a Personal | Business switch (final design). The page configuration
- * controls each tab: AUDIENCE is Personal and BUSINESS is Business. With one hidden the switch goes and the other
- * shows alone; with both hidden the section goes.
- * /#personal and /#business open that tab and scroll here; the navbar's "For Business" link uses the latter.
+ * Personal and Business solutions, as two separate cards one under the other (no tabs). The page configuration
+ * controls each card: AUDIENCE is Personal and BUSINESS is Business; with both hidden the section goes.
+ * The navbar's "For Business" link goes to /#business.
  */
 export default function SolutionsSection() {
   const showPersonal = useSectionVisible("AUDIENCE");
   const showBusiness = useSectionVisible("BUSINESS");
   const { isPending } = useMarketplacePageConfiguration();
-  const chosenTab = useUiStore((state) => state.solutionsTab);
-  const setTab = useUiStore((state) => state.setSolutionsTab);
-  const activeTab: SolutionsTab = showPersonal && showBusiness ? chosenTab : showPersonal ? "personal" : "business";
   const [individualSlide, setIndividualSlide] = useState(0);
   const [businessSlide, setBusinessSlide] = useState(0);
   const [isHoveredIndividual, setIsHoveredIndividual] = useState(false);
   const [isHoveredBusiness, setIsHoveredBusiness] = useState(false);
 
-  // Auto-advance the shown tab's slides every 4.2 seconds, pausing on hover
+  // Auto-advance each card's slides every 4.2 seconds, pausing on hover
   useEffect(() => {
-    if (activeTab !== "personal" || isHoveredIndividual) return;
+    if (isHoveredIndividual) return;
     const timer = setInterval(() => {
       setIndividualSlide((prev) => (prev + 1) % INDIVIDUAL_SLIDES.length);
     }, 4200);
     return () => clearInterval(timer);
-  }, [activeTab, isHoveredIndividual]);
+  }, [isHoveredIndividual]);
 
   useEffect(() => {
-    if (activeTab !== "business" || isHoveredBusiness) return;
+    if (isHoveredBusiness) return;
     const timer = setInterval(() => {
       setBusinessSlide((prev) => (prev + 1) % BUSINESS_SLIDES.length);
     }, 4200);
     return () => clearInterval(timer);
-  }, [activeTab, isHoveredBusiness]);
+  }, [isHoveredBusiness]);
 
-  // Landing on /#personal or /#business: open that tab, and scroll here once the page configuration has loaded
-  // (the section only renders then, so the browser couldn't scroll to it on load).
+  // Landing on /#personal or /#business: the cards only render once the page configuration has loaded, so the
+  // browser couldn't scroll to them on load. Scroll there now (or to the section if that card is hidden).
   useEffect(() => {
     if (isPending) return;
     const hash = window.location.hash;
     if (hash !== "#personal" && hash !== "#business") return;
-    setTab(hash === "#business" ? "business" : "personal");
     const frame = requestAnimationFrame(() => {
-      document.getElementById("solutions")?.scrollIntoView({ block: "start" });
+      const target = document.getElementById(hash.slice(1)) ?? document.getElementById("solutions");
+      target?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [isPending, setTab]);
-
-  const chooseTab = (tab: SolutionsTab) => {
-    setTab(tab);
-    if (tab === "personal") setIndividualSlide(0);
-    else setBusinessSlide(0);
-  };
+  }, [isPending]);
 
   if (!showPersonal && !showBusiness) return null;
 
@@ -131,42 +120,18 @@ export default function SolutionsSection() {
       id="solutions"
       className="relative scroll-mt-4 bg-white px-4 py-20 sm:px-8 sm:py-24 lg:px-14 text-carbon overflow-hidden lg:overflow-visible"
     >
-      {/* Link targets: /#personal and /#business land on the section (the tab is picked above) */}
-      <span id="personal" aria-hidden="true" className="absolute top-0" />
-      <span id="business" aria-hidden="true" className="absolute top-0" />
       <div className="mx-auto max-w-7xl">
-        {/* Personal | Business switch, only when both tabs are visible */}
-        {showPersonal && showBusiness && (
-          <div role="tablist" aria-label="Who it's for" className="hz-reveal mb-10 inline-flex items-center rounded-lg bg-cloud p-1 lg:mb-16">
-            {(["personal", "business"] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab}
-                aria-controls="solutions-panel"
-                onClick={() => chooseTab(tab)}
-                className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
-                  activeTab === tab ? "bg-white text-carbon shadow-sm" : "text-grey-600 hover:text-carbon"
-                }`}
-              >
-                {tab === "personal" ? "Personal" : "Business"}
-              </button>
-            ))}
-          </div>
-        )}
         {/* ============================================================== */}
         {/* PERSONAL CARD, THEN BUSINESS CARD (each shown when the page configuration has it visible) */}
         {/* ============================================================== */}
 
         {/* 1. PERSONAL CARD */}
-        {activeTab === "personal" && (
+        {showPersonal && (
           <div
-            id="solutions-panel"
-            role="tabpanel"
+            id="personal"
             onMouseEnter={() => setIsHoveredIndividual(true)}
             onMouseLeave={() => setIsHoveredIndividual(false)}
-            className="hz-reveal relative my-8 lg:my-14 rounded-2xl bg-cloud p-8 sm:p-12 lg:px-14 lg:py-14 min-h-[420px] sm:min-h-[440px] lg:min-h-[460px] grid items-center overflow-visible"
+            className="hz-reveal relative my-8 scroll-mt-28 lg:my-14 rounded-2xl bg-cloud p-8 sm:p-12 lg:px-14 lg:py-14 min-h-[420px] sm:min-h-[440px] lg:min-h-[460px] grid items-center overflow-visible"
           >
             {INDIVIDUAL_SLIDES.map((slide, index) => {
               const isActive = individualSlide === index;
@@ -351,13 +316,12 @@ export default function SolutionsSection() {
         )}
 
         {/* 2. BUSINESS CARD */}
-        {activeTab === "business" && (
+        {showBusiness && (
           <div
-            id="solutions-panel"
-            role="tabpanel"
+            id="business"
             onMouseEnter={() => setIsHoveredBusiness(true)}
             onMouseLeave={() => setIsHoveredBusiness(false)}
-            className="hz-reveal relative my-8 lg:my-14 rounded-2xl bg-cloud p-8 sm:p-12 lg:px-14 lg:py-14 min-h-[420px] sm:min-h-[440px] lg:min-h-[460px] grid items-center overflow-visible"
+            className="hz-reveal relative mt-20 mb-8 scroll-mt-28 sm:mt-24 lg:mt-60 lg:mb-14 rounded-2xl bg-cloud p-8 sm:p-12 lg:px-14 lg:py-14 min-h-[420px] sm:min-h-[440px] lg:min-h-[460px] grid items-center overflow-visible"
           >
             {BUSINESS_SLIDES.map((slide, index) => {
               const isActive = businessSlide === index;

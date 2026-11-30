@@ -7,12 +7,7 @@ export interface ToastMessage {
   message: string;
 }
 
-/** Which Solutions tab the home page shows; the navbar's "For Business" link switches it to business. */
-export type SolutionsTab = 'personal' | 'business';
-
 interface UiState {
-  solutionsTab: SolutionsTab;
-  setSolutionsTab: (tab: SolutionsTab) => void;
   isMobileMenuOpen: boolean;
   toasts: ToastMessage[];
   setMobileMenuOpen: (isOpen: boolean) => void;
@@ -22,8 +17,6 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>((set) => ({
-  solutionsTab: 'personal',
-  setSolutionsTab: (tab) => set({ solutionsTab: tab }),
   isMobileMenuOpen: false,
   toasts: [],
 

@@ -424,7 +424,7 @@ function DynamicFields({
   const serviceIcon = (ALL_DIGITAL_SERVICES.find((service) => service.slug === activeSlug) ?? ALL_DIGITAL_SERVICES[0]).icon;
   return (
     <Form noValidate className="mx-auto w-full max-w-[460px]">
-      <div className="hz-rise overflow-hidden rounded-2xl bg-white text-carbon shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)]" style={{ '--d': 3 } as React.CSSProperties}>
+      <div className="overflow-hidden rounded-2xl bg-white text-carbon shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)]">
         <div className="flex flex-col items-center gap-1 border-b border-grey-100 px-6 pt-5 pb-4 text-center">
           <h2 className="flex items-center gap-2 text-lg font-semibold tracking-[-0.01em] [&_svg]:h-6 [&_svg]:w-6">
             {serviceIcon}
@@ -456,7 +456,7 @@ export default function ServicePaymentForm({ activeSlug, activeTitle, billers, i
     [selectedProduct]
   );
 
-  return (
+  const content = (
     <div className={variant === 'dashboard' ? 'w-full py-6' : `w-full transition-all duration-300 ease-out ${isFading ? 'opacity-30 blur-[0.4px]' : 'opacity-100 blur-0'}`}>
       {(isLoading || isError || !initialValues) && (
         <div className={variant === 'dashboard' ? '' : 'mx-auto w-full max-w-[460px] rounded-2xl bg-white p-6 text-carbon'}>
@@ -501,6 +501,15 @@ export default function ServicePaymentForm({ activeSlug, activeTitle, billers, i
           />
         </Formik>
       ) : null}
+    </div>
+  );
+
+  // The form below is keyed by biller and product, so it remounts when either changes. The card's entrance
+  // animation sits on this wrapper instead, which stays mounted, so picking a biller doesn't replay it.
+  if (variant === 'dashboard') return content;
+  return (
+    <div className="hz-rise" style={{ '--d': 3 } as React.CSSProperties}>
+      {content}
     </div>
   );
 }
