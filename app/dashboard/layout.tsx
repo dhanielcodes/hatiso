@@ -8,6 +8,7 @@ import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
 import { useAuthStore } from '@/lib/store/authStore';
 import Link from 'next/link';
 import { useDashboardTheme } from '@/lib/theme/theme';
+import { FieldVariantProvider } from '@/components/forms';
 
 // 1. Move all layout logic and hooks into this inner component
 function DashboardContent({ children }: { children: React.ReactNode }) {
@@ -48,7 +49,9 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-tone-12">
+    // The dashboard isn't on the redesign yet: it keeps Tailwind's corner radii (hz-classic-radius) and its own
+    // themed form fields (FieldVariantProvider), while the public and auth pages use the redesign's.
+    <div className="hz-classic-radius flex h-screen overflow-hidden bg-tone-12">
       <Suspense fallback={<div className="w-64" />}>
         <DashboardSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       </Suspense>
@@ -99,7 +102,9 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <main className="flex-1 overflow-y-auto">
+          <FieldVariantProvider variant="dashboard">{children}</FieldVariantProvider>
+        </main>
       </div>
     </div>
   );
@@ -108,7 +113,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 // Shown while the dashboard shell loads: sidebar, header and a few content cards
 function DashboardShellSkeleton() {
   return (
-    <SkeletonGroup label="Loading dashboard" className="flex h-screen bg-tone-12">
+    <SkeletonGroup label="Loading dashboard" className="hz-classic-radius flex h-screen bg-tone-12">
       <div className="hidden w-[260px] shrink-0 space-y-4 border-r border-tone-80 bg-surface p-5 lg:block">
         <Skeleton strong className="h-8 w-32" />
         {Array.from({ length: 8 }, (_, index) => (

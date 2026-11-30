@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useMarketplacePageConfiguration, useSectionVisible } from "@/lib/queries/useMarketplace";
+import { useUiStore, type SolutionsTab } from "@/lib/store/uiStore";
 
 interface SlideData {
   badge: string;
@@ -70,69 +71,102 @@ const BUSINESS_SLIDES: SlideData[] = [
 ];
 
 /**
- * Personal and Business solutions, one card under the other (no tabs). The page configuration controls each card:
- * AUDIENCE is Personal and BUSINESS is Business; with both hidden the section goes.
- * The navbar links to them with /#personal and /#business.
+ * Personal and Business solutions behind a Personal | Business switch (final design). The page configuration
+ * controls each tab: AUDIENCE is Personal and BUSINESS is Business. With one hidden the switch goes and the other
+ * shows alone; with both hidden the section goes.
+ * /#personal and /#business open that tab and scroll here; the navbar's "For Business" link uses the latter.
  */
 export default function SolutionsSection() {
   const showPersonal = useSectionVisible("AUDIENCE");
   const showBusiness = useSectionVisible("BUSINESS");
   const { isPending } = useMarketplacePageConfiguration();
+  const chosenTab = useUiStore((state) => state.solutionsTab);
+  const setTab = useUiStore((state) => state.setSolutionsTab);
+  const activeTab: SolutionsTab = showPersonal && showBusiness ? chosenTab : showPersonal ? "personal" : "business";
   const [individualSlide, setIndividualSlide] = useState(0);
   const [businessSlide, setBusinessSlide] = useState(0);
   const [isHoveredIndividual, setIsHoveredIndividual] = useState(false);
   const [isHoveredBusiness, setIsHoveredBusiness] = useState(false);
 
-  // Auto-advance the Personal slides every 4.2 seconds, pausing on hover
+  // Auto-advance the shown tab's slides every 4.2 seconds, pausing on hover
   useEffect(() => {
-    if (isHoveredIndividual) return;
+    if (activeTab !== "personal" || isHoveredIndividual) return;
     const timer = setInterval(() => {
       setIndividualSlide((prev) => (prev + 1) % INDIVIDUAL_SLIDES.length);
     }, 4200);
     return () => clearInterval(timer);
-  }, [isHoveredIndividual]);
+  }, [activeTab, isHoveredIndividual]);
 
-  // Auto-advance the Business slides every 4.2 seconds, pausing on hover
   useEffect(() => {
-    if (isHoveredBusiness) return;
+    if (activeTab !== "business" || isHoveredBusiness) return;
     const timer = setInterval(() => {
       setBusinessSlide((prev) => (prev + 1) % BUSINESS_SLIDES.length);
     }, 4200);
     return () => clearInterval(timer);
-  }, [isHoveredBusiness]);
+  }, [activeTab, isHoveredBusiness]);
 
-  // Landing on /#personal or /#business: the cards only render once the page configuration has loaded, so the
-  // browser couldn't scroll to them on load. Scroll there now (or to the section if that card is hidden).
+  // Landing on /#personal or /#business: open that tab, and scroll here once the page configuration has loaded
+  // (the section only renders then, so the browser couldn't scroll to it on load).
   useEffect(() => {
     if (isPending) return;
     const hash = window.location.hash;
     if (hash !== "#personal" && hash !== "#business") return;
+    setTab(hash === "#business" ? "business" : "personal");
     const frame = requestAnimationFrame(() => {
-      const target = document.getElementById(hash.slice(1)) ?? document.getElementById("solutions");
-      target?.scrollIntoView({ block: "start" });
+      document.getElementById("solutions")?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [isPending]);
+  }, [isPending, setTab]);
+
+  const chooseTab = (tab: SolutionsTab) => {
+    setTab(tab);
+    if (tab === "personal") setIndividualSlide(0);
+    else setBusinessSlide(0);
+  };
 
   if (!showPersonal && !showBusiness) return null;
 
   return (
     <section
       id="solutions"
-      className="relative bg-surface px-4 py-20 sm:px-8 lg:px-20 xl:px-28 text-slate-900 overflow-hidden lg:overflow-visible"
+      className="relative scroll-mt-4 bg-white px-4 py-20 sm:px-8 sm:py-24 lg:px-14 text-carbon overflow-hidden lg:overflow-visible"
     >
+      {/* Link targets: /#personal and /#business land on the section (the tab is picked above) */}
+      <span id="personal" aria-hidden="true" className="absolute top-0" />
+      <span id="business" aria-hidden="true" className="absolute top-0" />
       <div className="mx-auto max-w-7xl">
+        {/* Personal | Business switch, only when both tabs are visible */}
+        {showPersonal && showBusiness && (
+          <div role="tablist" aria-label="Who it's for" className="hz-reveal mb-10 inline-flex items-center rounded-lg bg-cloud p-1 lg:mb-16">
+            {(["personal", "business"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                aria-controls="solutions-panel"
+                onClick={() => chooseTab(tab)}
+                className={`rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                  activeTab === tab ? "bg-white text-carbon shadow-sm" : "text-grey-600 hover:text-carbon"
+                }`}
+              >
+                {tab === "personal" ? "Personal" : "Business"}
+              </button>
+            ))}
+          </div>
+        )}
         {/* ============================================================== */}
         {/* PERSONAL CARD, THEN BUSINESS CARD (each shown when the page configuration has it visible) */}
         {/* ============================================================== */}
 
         {/* 1. PERSONAL CARD */}
-        {showPersonal && (
+        {activeTab === "personal" && (
           <div
-            id="personal"
+            id="solutions-panel"
+            role="tabpanel"
             onMouseEnter={() => setIsHoveredIndividual(true)}
             onMouseLeave={() => setIsHoveredIndividual(false)}
-            className="hz-reveal relative my-8 scroll-mt-28 lg:my-14 rounded-3xl bg-tone-55 p-8 sm:p-12 lg:px-14 lg:py-16 min-h-[480px] sm:min-h-[500px] lg:min-h-[520px] grid items-center overflow-visible"
+            className="hz-reveal relative my-8 lg:my-14 rounded-2xl bg-cloud p-8 sm:p-12 lg:px-14 lg:py-14 min-h-[420px] sm:min-h-[440px] lg:min-h-[460px] grid items-center overflow-visible"
           >
             {INDIVIDUAL_SLIDES.map((slide, index) => {
               const isActive = individualSlide === index;
@@ -167,10 +201,10 @@ export default function SolutionsSection() {
 
                       {/* Text on Right */}
                       <div className="space-y-5 lg:col-span-6 lg:pl-6">
-                        <span className="inline-block text-sm sm:text-base font-bold text-brand-361">
+                        <span className="inline-block text-xs sm:text-[13px] font-medium text-carbon">
                           {slide.badge}
                         </span>
-                        <h2 className="text-3xl font-black tracking-tight text-ink-729 sm:text-4xl lg:text-5xl leading-[1.12]">
+                        <h2 className="text-3xl font-medium tracking-[-0.03em] text-carbon sm:text-4xl lg:text-[44px] leading-[1.12]">
                           {slide.title.map((line, i) => (
                             <React.Fragment key={i}>
                               {line}
@@ -178,13 +212,13 @@ export default function SolutionsSection() {
                             </React.Fragment>
                           ))}
                         </h2>
-                        <p className="max-w-md text-sm sm:text-base text-slate-600 leading-relaxed">
+                        <p className="max-w-md text-sm text-grey-600 leading-relaxed">
                           {slide.description}
                         </p>
                         <div className="pt-2">
                           <Link
                             href={slide.buttonHref}
-                            className="inline-flex items-center justify-center rounded-xl bg-ink-729 px-6 py-3.5 text-sm sm:text-base font-bold text-white shadow-md transition-all duration-150 hover:bg-ink-674 active:scale-[0.98]"
+                            className="hz-press inline-flex min-h-10 items-center justify-center rounded-[10px] bg-carbon px-4 text-sm font-medium text-cloud hover:bg-graphite"
                           >
                             {slide.buttonText}
                           </Link>
@@ -196,10 +230,10 @@ export default function SolutionsSection() {
                       {/* SLIDE 0 (Pay for what you need): Text on Left, DRAMATIC VERTICAL POP OUT on Right */}
                       {/* Text on Left */}
                       <div className="space-y-5 lg:col-span-7">
-                        <span className="inline-block text-sm sm:text-base font-bold text-brand-361">
+                        <span className="inline-block text-xs sm:text-[13px] font-medium text-carbon">
                           {slide.badge}
                         </span>
-                        <h2 className="text-3xl font-black tracking-tight text-ink-729 sm:text-4xl lg:text-5xl leading-[1.12]">
+                        <h2 className="text-3xl font-medium tracking-[-0.03em] text-carbon sm:text-4xl lg:text-[44px] leading-[1.12]">
                           {slide.title.map((line, i) => (
                             <React.Fragment key={i}>
                               {line}
@@ -207,13 +241,13 @@ export default function SolutionsSection() {
                             </React.Fragment>
                           ))}
                         </h2>
-                        <p className="max-w-md text-sm sm:text-base text-slate-600 leading-relaxed">
+                        <p className="max-w-md text-sm text-grey-600 leading-relaxed">
                           {slide.description}
                         </p>
                         <div className="pt-2">
                           <Link
                             href={slide.buttonHref}
-                            className="inline-flex items-center justify-center rounded-xl bg-ink-729 px-6 py-3.5 text-sm sm:text-base font-bold text-white shadow-md transition-all duration-150 hover:bg-ink-674 active:scale-[0.98]"
+                            className="hz-press inline-flex min-h-10 items-center justify-center rounded-[10px] bg-carbon px-4 text-sm font-medium text-cloud hover:bg-graphite"
                           >
                             {slide.buttonText}
                           </Link>
@@ -307,8 +341,8 @@ export default function SolutionsSection() {
                   aria-label={`Go to individual slide ${i + 1}`}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
                     individualSlide === i
-                      ? "w-6 bg-brand-361"
-                      : "w-2 bg-slate-300 hover:bg-slate-400"
+                      ? "w-6 bg-carbon"
+                      : "w-2 bg-grey-150 hover:bg-grey-400"
                   }`}
                 />
               ))}
@@ -317,12 +351,13 @@ export default function SolutionsSection() {
         )}
 
         {/* 2. BUSINESS CARD */}
-        {showBusiness && (
+        {activeTab === "business" && (
           <div
-            id="business"
+            id="solutions-panel"
+            role="tabpanel"
             onMouseEnter={() => setIsHoveredBusiness(true)}
             onMouseLeave={() => setIsHoveredBusiness(false)}
-            className="hz-reveal relative mt-20 mb-8 scroll-mt-28 sm:mt-24 lg:mt-60 lg:mb-14 rounded-3xl bg-tone-55 p-8 sm:p-12 lg:px-14 lg:py-16 min-h-[480px] sm:min-h-[500px] lg:min-h-[520px] grid items-center overflow-visible"
+            className="hz-reveal relative my-8 lg:my-14 rounded-2xl bg-cloud p-8 sm:p-12 lg:px-14 lg:py-14 min-h-[420px] sm:min-h-[440px] lg:min-h-[460px] grid items-center overflow-visible"
           >
             {BUSINESS_SLIDES.map((slide, index) => {
               const isActive = businessSlide === index;
@@ -357,10 +392,10 @@ export default function SolutionsSection() {
 
                       {/* Text on Right */}
                       <div className="space-y-5 lg:col-span-5 lg:pl-6">
-                        <span className="inline-block text-sm sm:text-base font-bold text-brand-361">
+                        <span className="inline-block text-xs sm:text-[13px] font-medium text-carbon">
                           {slide.badge}
                         </span>
-                        <h2 className="text-3xl font-black tracking-tight text-ink-729 sm:text-4xl lg:text-5xl leading-[1.12]">
+                        <h2 className="text-3xl font-medium tracking-[-0.03em] text-carbon sm:text-4xl lg:text-[44px] leading-[1.12]">
                           {slide.title.map((line, i) => (
                             <React.Fragment key={i}>
                               {line}
@@ -368,13 +403,13 @@ export default function SolutionsSection() {
                             </React.Fragment>
                           ))}
                         </h2>
-                        <p className="max-w-md text-sm sm:text-base text-slate-600 leading-relaxed">
+                        <p className="max-w-md text-sm text-grey-600 leading-relaxed">
                           {slide.description}
                         </p>
                         <div className="pt-2">
                           <Link
                             href={slide.buttonHref}
-                            className="inline-flex items-center justify-center rounded-xl bg-ink-729 px-8 py-3.5 text-sm sm:text-base font-bold text-white shadow-md transition-all duration-150 hover:bg-ink-674 active:scale-[0.98]"
+                            className="hz-press inline-flex min-h-10 items-center justify-center rounded-[10px] bg-carbon px-4 text-sm font-medium text-cloud hover:bg-graphite"
                           >
                             {slide.buttonText}
                           </Link>
@@ -386,10 +421,10 @@ export default function SolutionsSection() {
                       {/* SLIDE 0 (Put your services in front): DRAMATIC POP OUT ON RIGHT (extending top, bottom, and BEYOND RIGHT EDGE) */}
                       {/* Text on Left */}
                       <div className="space-y-5 lg:col-span-5">
-                        <span className="inline-block text-sm sm:text-base font-bold text-brand-361">
+                        <span className="inline-block text-xs sm:text-[13px] font-medium text-carbon">
                           {slide.badge}
                         </span>
-                        <h2 className="text-3xl font-black tracking-tight text-ink-729 sm:text-4xl lg:text-5xl leading-[1.12]">
+                        <h2 className="text-3xl font-medium tracking-[-0.03em] text-carbon sm:text-4xl lg:text-[44px] leading-[1.12]">
                           {slide.title.map((line, i) => (
                             <React.Fragment key={i}>
                               {line}
@@ -397,13 +432,13 @@ export default function SolutionsSection() {
                             </React.Fragment>
                           ))}
                         </h2>
-                        <p className="max-w-md text-sm sm:text-base text-slate-600 leading-relaxed">
+                        <p className="max-w-md text-sm text-grey-600 leading-relaxed">
                           {slide.description}
                         </p>
                         <div className="pt-2">
                           <Link
                             href={slide.buttonHref}
-                            className="inline-flex items-center justify-center rounded-xl bg-ink-729 px-8 py-3.5 text-sm sm:text-base font-bold text-white shadow-md transition-all duration-150 hover:bg-ink-674 active:scale-[0.98]"
+                            className="hz-press inline-flex min-h-10 items-center justify-center rounded-[10px] bg-carbon px-4 text-sm font-medium text-cloud hover:bg-graphite"
                           >
                             {slide.buttonText}
                           </Link>
@@ -438,8 +473,8 @@ export default function SolutionsSection() {
                   aria-label={`Go to business slide ${i + 1}`}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
                     businessSlide === i
-                      ? "w-6 bg-brand-361"
-                      : "w-2 bg-slate-300 hover:bg-slate-400"
+                      ? "w-6 bg-carbon"
+                      : "w-2 bg-grey-150 hover:bg-grey-400"
                   }`}
                 />
               ))}

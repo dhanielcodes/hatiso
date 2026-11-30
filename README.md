@@ -17,6 +17,7 @@ This README is for frontend developers joining the project. It covers how to run
 - [Digital services](#digital-services)
 - [Banks](#banks)
 - [Support](#support)
+- [Public pages redesign](#public-pages-redesign)
 - [Contact form](#contact-form)
 - [Legal pages and cookie consent](#legal-pages-and-cookie-consent)
 - [Home page configuration](#home-page-configuration)
@@ -264,11 +265,36 @@ The dashboard support module uses the individual support API (`lib/api/support.t
 
 ---
 
+## Public pages redesign
+
+The landing, auth, service, contact, banks and 404 pages use the Hatiso redesign (brought over from `feat/new-ui-redesign`, then matched to the design team's final boards for the home and service pages). The signed-in dashboard isn't redesigned yet.
+
+- **Brand palette:** Carbon, Graphite, Cloud and Silver, with the supporting greys (`bg-carbon`, `text-cloud`, `border-grey-700`…), plus `accent` / `highlight` for highlighted headline words and `status-success` / `status-warning` / `status-error`. They're defined in `app/theme.css` and are the same in every theme. The public pages render in Hatiso Monochrome (`BASE_THEME = 'hatiso'` in `lib/theme/theme.ts`).
+- **White label:** set `NEXT_PUBLIC_ACCENT_COLOR` (see `.env.example` and `lib/theme/accent.ts`) to swap the accent for a bank's colour site-wide.
+- **Corners** are tighter on public pages (`--radius-xl` 10px … `--radius-4xl` 16px in `app/globals.css`). The dashboard keeps Tailwind's defaults: its layout has `hz-classic-radius`.
+- **Form fields:** the default `light` field is the new white Hatiso field (Grey 150 border, Carbon focus with a Silver ring). The dashboard layout wraps its pages in `FieldVariantProvider variant="dashboard"`, so dashboard fields keep their themed look (and follow dark mode) without passing `variant` everywhere.
+- **Navbar** (`components/marketplace/Navbar.tsx`): Services, Banks and For Business on the left; Contact us, Sign in and "Create a new account" on the right; an account menu with a sign-out confirmation when signed in. There's no language switch: the site is English only.
+- **Home page** (`app/page.tsx`), in order:
+  - **Hero:** the headline on the left and two tiles on the right (every service, and banking). The headline rotates every 4.5s, the matching tile lights up with a progress bar, and picking a tile shows its message.
+  - **Popular Categories:** five tiles to a row from the categories API, with the paid-receipt photo card on the right (`PROMO_IMAGE`).
+  - **Banks:** "Bank the way you already do, just in one place" with up to 12 bank tiles and See all Banks. Tapping a tile opens `BankOpenDialog`.
+  - **Solutions:** the Personal | Business switch (see Home page configuration).
+  - **CTA:** "Ready when you are." with Create a free account and Pay a bill.
+  - **Footer:** Digital Services, Business and Company columns, social links, Terms of use and Privacy policy.
+- **Service pages** (`/services/<slug>`, `components/services/ServiceDetailPage.tsx`), all on Carbon:
+  - The hero has a live receipt that follows the form.
+  - Under it is "Select a service below to continue": a row of service tiles with round arrows (`ServiceTabsSelector`), where the chosen tile is Carbon.
+  - Then comes one centred white form card (`ServicePaymentForm`, marketplace variant). The service name and a one-line prompt (`SERVICE_PROMPTS`) sit at the top. Select biller shows round logos on a grey panel (`ProviderSelector` with `look="circles"`), followed by the API's fields. Amount sits on a grey panel with six "Top up" amounts (`MARKETPLACE_QUICK_AMOUNTS`) and the amount field. The card ends with Email for receipt (optional) and Continue.
+  - The dashboard's Pay bills screen uses the same form with `variant="dashboard"` and keeps its own look.
+- **Auth pages** use `components/auth/AuthLayout.tsx` (form on the right, `AuthBrandPanel` photo panel on the left).
+
+---
+
 ## Contact form
 
 The public Contact form (`/contact`; `/contact-us` redirects there) is sent to `POST /api/public/expressions-of-interest`. No sign-in is needed.
 
-It is for **businesses expressing interest** in working with Hatiso (billers, banks, partners), not customer support. The page header and the subtext under "Contact our team" say so, and point customers who need help with a payment to Support in the dashboard.
+It is for **businesses expressing interest** in working with Hatiso (billers, banks, partners), not customer support. The header ("Let's build with you.") and the subtext under "Register your interest" say so, and point customers who need help with a payment to Support in the dashboard. The topic chips (Sell on Hatiso, Bank partnership, Other partnership) only change the message placeholder. Phone is optional and only checked when filled in.
 
 | Field | Form label | Notes |
 | --- | --- | --- |
@@ -301,7 +327,7 @@ It is for **businesses expressing interest** in working with Hatiso (billers, ba
 - `lib/consent/cookieConsent.ts` has `getCookieConsent()`, `setCookieConsent()` and the `useCookieConsent()` hook. There are no analytics cookies yet. When analytics is added, load it only when the consent is `'all'`.
 - Nothing renders during server rendering, so the page doesn't flash the banner for visitors who already chose.
 
-The navbar's **language switch** (English / Français / Español) has been removed, along with `language` in `lib/store/uiStore.ts`; the site is English only.
+The navbar has no **language switch** (`uiStore` has no `language`); the site is English only.
 
 ---
 
@@ -313,8 +339,8 @@ What every visitor sees on the home page (`/`) comes from `GET /api/public/marke
 | --- | --- |
 | `FEATURED_DIGITAL_SERVICES` | Popular Categories (`PopularCategories`) |
 | `FEATURED_BANKS` | Banks section (`BanksSection`) |
-| `AUDIENCE` | The Personal card of Solutions (`SolutionsSection`), anchor `/#personal` |
-| `BUSINESS` | The Business card of Solutions, anchor `/#business`. The two cards show one under the other (no tabs); with neither visible, the section is left out. |
+| `AUDIENCE` | The Personal tab of Solutions (`SolutionsSection`), anchor `/#personal` |
+| `BUSINESS` | The Business tab of Solutions, anchor `/#business`. With only one of the two visible, the Personal/Business switch is hidden and that tab shows alone; with neither, the section is left out. |
 | `CTA` | Call-to-action banner (`CtaBanner`) |
 
 - **Page loader:** `components/marketplace/HomePageLoader.tsx` covers the whole home page (logo and spinner) until the configuration answers, then fades out, so visitors never see sections appear or disappear. Scrolling is locked while it shows. A failed load also ends it.
@@ -326,11 +352,10 @@ What every visitor sees on the home page (`/`) comes from `GET /api/public/marke
 - **Hooks:** `useMarketplacePageConfiguration()` (cached for a minute), `useSectionVisible(id)`, and `pickFeatured(items, featured, idsOf)`.
 
 
-**Solutions cards** (`components/marketplace/SolutionsSection.tsx`):
-- The navbar's Personal and Business links go to `/#personal` and `/#business`. The cards appear only after the page configuration loads, so the section scrolls to the card from the address once it does. If that card is hidden, it scrolls to the section instead.
+**Solutions** (`components/marketplace/SolutionsSection.tsx`):
+- A Personal | Business switch (final design) above one card. The chosen tab lives in `uiStore` (`solutionsTab`), so the navbar's **For Business** link (`/#business`) opens the Business tab from any page. Landing on `/#personal` or `/#business` opens that tab and scrolls to the section once the page configuration loads.
 - Each card is a carousel that changes every 4.2s and pauses on hover. All slides share one grid cell, so a card is always as tall as its tallest slide and the page doesn't move when the slide changes.
 - Both Business slides use the dashboard image (`manage-your-transactions.png`) so they match.
-- The Business card has a larger top margin (`lg:mt-60` on wide screens) because the slide images stick out above and below the cards.
 
 ---
 
@@ -695,7 +720,7 @@ The React Query defaults in `app/providers.tsx` are: retry once, no refetch on w
   - On a button filled with an accent colour, use `text-on-brand` for the label, not `text-white`. It stays white, except in Hatiso on dark surfaces, where the button turns Cloud and the label turns Carbon.
   - For a selected or active control (chosen tab or filter chip, request type, your own chat bubble), use `bg-selected text-on-selected` (and `border-selected`), not a dark `bg-ink-*` with `text-white`. It's the theme's dark panel colour with white text in light mode, and a light fill (Cloud in Hatiso) with a dark label in dark mode, where dark panels stay dark and a dark selected state would vanish.
   - Slate greys and the few Tailwind orange/cyan classes are re-pointed for Hatiso in `globals.css`.
-- **Themes and mode** (Profile → **Appearance**), defined in `lib/theme/theme.ts`. Appearance has a **Mode** switch (Light, Dark or Match device, `MODES`) above the **Theme** cards (Hatiso Monochrome, Classic, Ocean, Forest, Plum: `THEMES`). Every theme has a light and a dark version, and the cards preview the mode on screen. Both only change the signed-in dashboard (`/dashboard/*`), which uses Hatiso Monochrome in light mode until the user picks otherwise (`DEFAULT_THEME`, `DEFAULT_MODE`); the landing, marketing and auth pages always use Classic in light mode (`BASE_THEME`, also what the server renders).
+- **Themes and mode** (Profile → **Appearance**), defined in `lib/theme/theme.ts`. Appearance has a **Mode** switch (Light, Dark or Match device, `MODES`) above the **Theme** cards (Hatiso Monochrome, Classic, Ocean, Forest, Plum: `THEMES`). Every theme has a light and a dark version, and the cards preview the mode on screen. Both only change the signed-in dashboard (`/dashboard/*`), which uses Hatiso Monochrome in light mode until the user picks otherwise (`DEFAULT_THEME`, `DEFAULT_MODE`); the landing, marketing and auth pages always use Hatiso Monochrome in light mode (`BASE_THEME`, also what the server renders).
   - **Hatiso Monochrome** (the dashboard default, marked "Default" in Appearance): the brand palette from Hatiso Brand Essentials. Carbon is the accent and dark surface, Graphite is used for hover and secondary surfaces, Cloud for light backgrounds, the supporting greys for text and borders, and the brand status colours for success, error and warning. Inside dark areas (any element with a dark `ink`/`tone` background), accents turn Cloud so they stay visible.
   - **Classic**: the original teal-and-orange look, identical to before themes existed. Still selectable on the dashboard.
   - **Dark mode** (`[data-theme="<id>"][data-mode="dark"]` blocks at the end of `theme.css`):
@@ -758,7 +783,10 @@ The React Query defaults in `app/providers.tsx` are: retry once, no refetch on w
 | `hz-dialog` | The backdrop fades in and the panel (its first child) pops up | Every modal overlay |
 | `hz-lift` | Rises with a shadow on hover | Bank tiles, metric cards |
 | `hz-press` | Presses in on click; an `.hz-arrow` icon nudges on hover | `Button` / `SubmitButton` (via `buttonClass()`), CTA buttons |
-| `hz-pop`, `hz-swap`, `hz-bar`, `hz-grow`, `hz-float` | Menus, content swapped in place, chart and progress bars, a gentle bob | Available |
+| `hz-pop`, `hz-swap`, `hz-bar`, `hz-grow`, `hz-float` | Menus, content swapped in place, chart and progress bars, a gentle bob | Navbar menus, the home hero headline, available |
+| `hz-card`, `hz-ping`, `hz-unveil`, `hz-zoom`, `hz-fill`, `hz-lift-dark` | Pops in then floats, a live dot, photo reveal, a progress bar (`--fill-ms`), dark cards on hover | Receipt cards on the home and service pages, the hero tiles' progress bars |
+| `hz-eyebrow` | The small uppercase label above a heading (no leading dash) | Public pages |
+| `hz-loader` | The home page loader: a light sweep across the wordmark, then the panel lifts away | `HomePageLoader` |
 
 - `hz-reveal` and `hz-rise` animate the CSS `translate` property, which Tailwind v4's `translate-*` / `hover:-translate-y-*` utilities also use. Don't put them on an element that lifts with those; put them on its container (as the categories grid does).
 - While the home page loader shows, the page's own animations are paused, so the hero animates in as it lifts.

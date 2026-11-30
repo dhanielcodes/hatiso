@@ -2,17 +2,19 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import { Check } from 'lucide-react';
 import { useDigitalServiceCategories } from '@/lib/queries/useDigitalServices';
-import { pickFeatured, useMarketplacePageConfiguration } from '@/lib/queries/useMarketplace';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { servicesForCategory } from '@/lib/digitalServices/categoryServices';
+import { pickFeatured, useMarketplacePageConfiguration } from '@/lib/queries/useMarketplace';
 
 // Custom precision SVG icons matching the exact iconography in the screenshot
 const CategoryIconMap: Record<string, React.ReactNode> = {
   airtime: (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -31,7 +33,7 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
   data: (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -51,7 +53,7 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
   electricity: (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -70,7 +72,7 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
   tv: (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -90,7 +92,7 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
   betting: (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -108,7 +110,7 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
   education: (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -125,7 +127,7 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
   'government-services': (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -145,7 +147,7 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
   shopping: (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -161,7 +163,7 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
   embassies: (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -181,7 +183,7 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
   'transport-travel': (
     <svg
       viewBox="0 0 44 44"
-      className="h-10 w-10 text-brand-305"
+      className="h-7 w-7"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -195,6 +197,9 @@ const CategoryIconMap: Record<string, React.ReactNode> = {
     </svg>
   ),
 };
+
+/** The photo on the right of the categories (final design). */
+const PROMO_IMAGE = '/images/pink_blazer_phone.jpg';
 
 export default function PopularCategories() {
   const {
@@ -214,83 +219,72 @@ export default function PopularCategories() {
   if (!isLoading && !hasCategoryRequestError && featured.length && !services.length) return null;
 
   return (
-    <section id="popular-categories" className="relative px-4 py-36 sm:px-8 lg:px-14">
-      <div className="mx-auto max-w-7xl">
-        {/* Section Title */}
-        <div className="hz-reveal mb-6 flex items-center justify-between">
-          <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-            Popular Categories
-          </h2>
-        </div>
+    <section id="popular-categories" className="scroll-mt-4 bg-carbon text-cloud">
+      <div className="mx-auto max-w-7xl px-4 pt-6 pb-20 sm:px-8 sm:pb-28 lg:px-14">
+        <h2 className="hz-reveal mb-5 text-lg font-semibold tracking-[-0.01em] sm:text-xl">Popular Categories</h2>
 
-        {/* Categories Grid & Featured Promo Banner */}
-        <div className="hz-reveal grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left: 2 Rows x 5 Columns Grid of Two-Tone Category Cards (10 Cards total) */}
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-5 lg:col-span-8 lg:gap-3.5 xl:col-span-9" aria-live="polite">
+        <div className="hz-reveal grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {/* Services from GET /digital-services/categories, five to a row */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:col-span-9" aria-live="polite">
             {isLoading &&
-              Array.from({ length: 6 }, (_, index) => (
-                <Skeleton key={index} tone="dark" className="min-h-47.5 rounded-xl" />
+              Array.from({ length: 10 }, (_, index) => (
+                <Skeleton key={index} tone="dark" className="min-h-[164px] rounded-xl" />
               ))}
             {hasCategoryRequestError && (
-              <p className="col-span-full self-center text-sm text-slate-300">
+              <p className="col-span-full rounded-xl border border-dashed border-grey-800 p-8 text-center text-sm text-silver">
                 Available services are temporarily unavailable.
               </p>
             )}
             {services.map((service) => {
               const icon = CategoryIconMap[service.visualSlug] || CategoryIconMap.airtime;
-
               return (
                 <Link
                   key={service.slug}
                   href={`/categories/${service.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-xl bg-surface transition-all duration-200 hover:-translate-y-1 hover:ring-2 hover:ring-brand-305/40 active:scale-95"
-                  style={{ minHeight: '190px' }}
+                  className="hz-lift group flex min-h-[164px] flex-col overflow-hidden rounded-xl bg-white text-carbon"
                 >
-                  {/* Top Portion: Soft Pale Ice-Blue Tint with Centered Orange Icon */}
-                  <div className="flex flex-1 items-center justify-center bg-tone-46 py-8 px-3 transition-colors group-hover:bg-tone-74">
-                    <div className="transition-transform duration-200 group-hover:scale-105">
-                      {icon}
-                    </div>
-                  </div>
-
-                  {/* Bottom Portion: Pure Crisp White with Dark Slate Navy Title */}
-                  <div className="flex items-center justify-center bg-surface py-3 px-2 text-center">
-                    <span className="text-xs sm:text-sm font-semibold text-ink-729 transition-colors group-hover:text-brand-305">
-                      {service.label}
-                    </span>
-                  </div>
+                  <span className="flex flex-1 items-center justify-center text-grey-600 transition-colors group-hover:text-carbon [&>svg]:h-10 [&>svg]:w-10">
+                    {icon}
+                  </span>
+                  <span className="flex min-h-12 items-center justify-center border-t border-grey-100 px-2 py-2.5 text-center text-[13px] leading-tight font-medium">
+                    {service.label}
+                  </span>
                 </Link>
               );
             })}
           </div>
 
-          {/* Right: "Pay Instantly" Card matching exact design */}
-          <div className="flex lg:col-span-4 xl:col-span-3">
-            <Link
-              href="/categories/airtime"
-              className="group flex w-full flex-col justify-between rounded-xl bg-ink-636 p-5 transition-all duration-300 hover:bg-ink-608"
-            >
-              {/* Inner Rounded Photo with rounded corners on all 4 sides */}
-              <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-900 sm:aspect-[4/3] lg:aspect-square">
-                <img
-                  src="/images/pay_instantly_verve.jpg"
-                  alt="Pay instantly - woman holding banking app on phone"
-                  className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                />
-              </div>
-
-              {/* Text Area below image */}
-              <div className="pt-5 pb-2">
-                <h3 className="text-2xl font-bold tracking-tight text-white">
-                  Pay instantly
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-slate-200/90 font-normal">
-                  Bills, airtime, transfers, and merchant payments settled in seconds, no extra
-                  apps required.
-                </p>
-              </div>
-            </Link>
-          </div>
+          {/* Photo with a paid receipt over it */}
+          <Link
+            href="/categories/airtime"
+            aria-label="Buy airtime"
+            className="hz-lift-dark group relative min-h-[340px] overflow-hidden rounded-2xl border border-graphite bg-graphite lg:col-span-3"
+          >
+            <Image
+              src={PROMO_IMAGE}
+              alt="A customer paying for airtime on her phone"
+              fill
+              sizes="(min-width: 1024px) 300px, 100vw"
+              className="object-cover object-[58%_30%] transition-transform duration-700 group-hover:scale-[1.03]"
+            />
+            <span aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-carbon/0 from-50% to-carbon/70" />
+            <span className="hz-card absolute right-3 bottom-3 left-3 flex flex-col gap-2 rounded-xl bg-graphite/85 p-3.5 text-cloud backdrop-blur-md">
+              <span className="flex items-center justify-between">
+                <span className="text-xs font-medium text-silver">Airtime · MTN</span>
+                <span className="inline-flex items-center gap-1 rounded-md bg-cloud px-2 py-0.5 text-[11px] font-medium text-carbon">
+                  <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
+                  Paid
+                </span>
+              </span>
+              <span className="text-2xl font-semibold tracking-[-0.02em]">
+                ₦2,000<span className="text-sm text-grey-400">.00</span>
+              </span>
+              <span className="flex justify-between text-[11px] text-grey-400">
+                <span>0803 ••• 4512</span>
+                <span>Today, 09:41</span>
+              </span>
+            </span>
+          </Link>
         </div>
       </div>
     </section>

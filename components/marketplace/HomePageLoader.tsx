@@ -1,57 +1,64 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import HatisoLogo from '@/components/brand/HatisoLogo';
 import { useMarketplacePageConfiguration } from '@/lib/queries/useMarketplace';
 
-/** How long the loader takes to fade out, in ms. */
-const FADE_MS = 300;
+/** The loader stays at least this long, so a fast answer doesn't flash it, in ms. */
+const MIN_SHOW_MS = 700;
+/** Matches the exit in globals.css (content fades, then the panel lifts away), in ms. */
+const EXIT_MS = 950;
+
+type Phase = 'loading' | 'leaving' | 'gone';
 
 /**
  * Full-page loader for the home page. It covers the page until GET /api/public/marketplace/page-configuration
- * answers, so visitors never see sections appear or disappear as the configuration arrives. It then fades out.
- * A failed load also ends it (the page then shows every section).
+ * answers, so visitors never see sections appear or disappear. The wordmark has a light sweeping across it. When
+ * it's done, the content fades up and the panel lifts away like a curtain. While it shows, the page's own entrance animations are paused (globals.css), so the hero animates in as
+ * the curtain lifts. A failed load also ends it (the page then shows every section).
  */
-export default function HomePageLoader({ className = 'bg-ink-662 text-white' }: { className?: string }) {
+export default function HomePageLoader() {
   const { isPending } = useMarketplacePageConfiguration();
+  const [minElapsed, setMinElapsed] = useState(false);
   const [gone, setGone] = useState(false);
+  const phase: Phase = gone ? 'gone' : isPending || !minElapsed ? 'loading' : 'leaving';
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMinElapsed(true), MIN_SHOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== 'leaving') return;
+    const timer = setTimeout(() => setGone(true), EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [phase]);
 
   // Stop the page scrolling behind the loader.
   useEffect(() => {
-    if (!isPending) return;
-    const previous = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
+    if (phase === 'gone') return;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = 'hidden';
     return () => {
-      document.documentElement.style.overflow = previous;
+      root.style.overflow = previous;
     };
-  }, [isPending]);
+  }, [phase]);
 
-  // Unmount once the fade has finished.
-  useEffect(() => {
-    if (isPending) return;
-    const timer = setTimeout(() => setGone(true), FADE_MS);
-    return () => clearTimeout(timer);
-  }, [isPending]);
-
-  if (gone) return null;
+  if (phase === 'gone') return null;
 
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-hidden={!isPending}
-      data-hz-loader={isPending ? 'loading' : 'leaving'}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 transition-opacity ease-out motion-reduce:transition-none ${
-        isPending ? 'opacity-100' : 'pointer-events-none opacity-0'
-      } ${className}`}
-      style={{ transitionDuration: `${FADE_MS}ms` }}
+      aria-busy={phase === 'loading'}
+      data-hz-loader={phase}
+      className="hz-loader fixed inset-0 z-[100] flex items-center justify-center bg-carbon bg-[radial-gradient(55%_45%_at_50%_48%,var(--color-graphite),var(--color-carbon))] text-cloud"
     >
-      <HatisoLogo variant="cloud" height={34} href={null} priority />
-      <span
-        aria-hidden="true"
-        className="h-7 w-7 animate-spin rounded-full border-2 border-current border-t-transparent opacity-70 motion-reduce:animate-none"
-      />
-      <span className="sr-only">Loading the page…</span>
+      <div className="hz-loader__content flex flex-col items-center">
+        {/* The wordmark as a mask, so the sweep only lights the letters. */}
+        <span aria-hidden="true" className="hz-loader__logo block h-9 w-[127px]" />
+        <span className="sr-only">Loading the page…</span>
+      </div>
     </div>
   );
 }

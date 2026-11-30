@@ -17,7 +17,7 @@ export const metadata = {
 
 export default function MarketplacePage() {
   return (
-    <div className="min-h-screen bg-ink-662 text-white flex flex-col justify-between selection:bg-brand-361 selection:text-white">
+    <div className="min-h-screen bg-carbon text-cloud flex flex-col justify-between selection:bg-silver selection:text-carbon">
       {/* Covers the page until the page configuration loads, so sections don't pop in or out */}
       <HomePageLoader />
 
@@ -26,10 +26,10 @@ export default function MarketplacePage() {
 
       {/* Main Content Area. Sections other than the hero show only when GET /api/public/marketplace/page-configuration has them visible (SolutionsSection handles AUDIENCE and BUSINESS itself). */}
       <main className="flex-1">
-        {/* Hero Section with Headline & 3D Coverflow Carousel */}
+        {/* Hero: rotating headline with the services and banking tiles */}
         <HeroSection />
 
-        {/* Popular Categories Grid & Instant Pay Card */}
+        {/* Popular Categories grid and the paid-receipt photo card */}
         <PageSection id="FEATURED_DIGITAL_SERVICES">
           <PopularCategories />
         </PageSection>
@@ -39,7 +39,7 @@ export default function MarketplacePage() {
           <BanksSection />
         </PageSection>
 
-        {/* Personal & Business Solutions Section */}
+        {/* Personal | Business solutions (AUDIENCE and BUSINESS are handled inside) */}
         <SolutionsSection />
 
         {/* Ready to Get Started CTA Banner */}

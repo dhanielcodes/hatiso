@@ -6,7 +6,7 @@ import HatisoLogo from '@/components/brand/HatisoLogo';
 
 export default function Footer() {
   return (
-    <footer className="bg-ink-662 px-6 pt-16 pb-12 sm:px-12 lg:px-20 text-white">
+    <footer className="bg-carbon px-4 pt-16 pb-12 sm:px-8 lg:px-14 text-cloud">
       <div className="mx-auto max-w-7xl">
         {/* Top Section: Brand Info + Navigation Columns */}
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
@@ -16,7 +16,7 @@ export default function Footer() {
             <HatisoLogo variant="cloud" height={30} />
 
             {/* Tagline */}
-            <p className="max-w-xs text-sm sm:text-base leading-relaxed text-slate-300/80 font-normal">
+            <p className="max-w-xs text-sm sm:text-base leading-relaxed text-silver font-normal">
               Hatīso. Services, banking, and
               <br />
               business. All in one place.
@@ -30,7 +30,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-600/70 bg-white/[0.03] text-slate-300 transition-all duration-200 hover:border-white hover:bg-white/10 hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-grey-700 text-silver transition-colors duration-200 hover:border-cloud hover:text-cloud"
               >
                 <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
                   <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76a1.63 1.63 0 1 0 0-3.26 1.63 1.63 0 0 0 0 3.26m1.4 9.74V9.93H5.06v8.57h2.8z" />
@@ -43,7 +43,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-600/70 bg-white/[0.03] text-slate-300 transition-all duration-200 hover:border-white hover:bg-white/10 hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-grey-700 text-silver transition-colors duration-200 hover:border-cloud hover:text-cloud"
               >
                 <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
                   <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3V2z" />
@@ -56,7 +56,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-600/70 bg-white/[0.03] text-slate-300 transition-all duration-200 hover:border-white hover:bg-white/10 hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-grey-700 text-silver transition-colors duration-200 hover:border-cloud hover:text-cloud"
               >
                 <svg
                   className="h-4 w-4"
@@ -79,7 +79,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-600/70 bg-white/[0.03] text-slate-300 transition-all duration-200 hover:border-white hover:bg-white/10 hover:text-white"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-grey-700 text-silver transition-colors duration-200 hover:border-cloud hover:text-cloud"
               >
                 <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
                   <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33zM9.75 15.02V8.48l5.75 3.27-5.75 3.27z" />
@@ -92,14 +92,14 @@ export default function Footer() {
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
             {/* Column 1: Digital Services */}
             <div className="space-y-4">
-              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+              <h3 className="text-base sm:text-lg font-semibold text-cloud tracking-tight">
                 Digital Services
               </h3>
-              <ul className="space-y-3 text-sm text-slate-300/80">
+              <ul className="space-y-3 text-sm text-silver">
                 <li>
                   <Link
                     href="/categories/airtime"
-                    className="transition-colors hover:text-white"
+                    className="transition-colors hover:text-cloud"
                   >
                     Airtime
                   </Link>
@@ -107,7 +107,7 @@ export default function Footer() {
                 <li>
                   <Link
                     href="/categories/data"
-                    className="transition-colors hover:text-white"
+                    className="transition-colors hover:text-cloud"
                   >
                     Data
                   </Link>
@@ -115,7 +115,7 @@ export default function Footer() {
                 <li>
                   <Link
                     href="/categories/electricity"
-                    className="transition-colors hover:text-white"
+                    className="transition-colors hover:text-cloud"
                   >
                     Electricity
                   </Link>
@@ -123,7 +123,7 @@ export default function Footer() {
                 <li>
                   <Link
                     href="/categories/betting"
-                    className="transition-colors hover:text-white"
+                    className="transition-colors hover:text-cloud"
                   >
                     Betting
                   </Link>
@@ -131,7 +131,7 @@ export default function Footer() {
                 <li>
                   <Link
                     href="/categories/tv"
-                    className="transition-colors hover:text-white"
+                    className="transition-colors hover:text-cloud"
                   >
                     TV
                   </Link>
@@ -141,14 +141,14 @@ export default function Footer() {
 
             {/* Column 2: Business */}
             <div className="space-y-4">
-              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+              <h3 className="text-base sm:text-lg font-semibold text-cloud tracking-tight">
                 Business
               </h3>
-              <ul className="space-y-3 text-sm text-slate-300/80">
+              <ul className="space-y-3 text-sm text-silver">
                 <li>
                   <Link
                     href="/banks"
-                    className="transition-colors hover:text-white"
+                    className="transition-colors hover:text-cloud"
                   >
                     Banks
                   </Link>
@@ -158,14 +158,14 @@ export default function Footer() {
 
             {/* Column 3: Company */}
             <div className="space-y-4">
-              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+              <h3 className="text-base sm:text-lg font-semibold text-cloud tracking-tight">
                 Company
               </h3>
-              <ul className="space-y-3 text-sm text-slate-300/80">
+              <ul className="space-y-3 text-sm text-silver">
                 <li>
                   <Link
                     href="/contact"
-                    className="transition-colors hover:text-white"
+                    className="transition-colors hover:text-cloud"
                   >
                     Contact Us
                   </Link>
@@ -176,24 +176,24 @@ export default function Footer() {
         </div>
 
         {/* Divider */}
-        <div className="my-10 border-t border-slate-700/50 sm:my-12" />
+        <div className="my-10 border-t border-graphite sm:my-12" />
 
         {/* Bottom Bar: Copyright & Legal */}
-        <div className="flex flex-col items-center justify-between gap-4 text-xs sm:text-sm text-slate-400 sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-4 text-xs sm:text-sm text-grey-400 sm:flex-row">
           <div className="flex items-center gap-1.5">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-slate-400 text-[10px] font-medium leading-none">
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-grey-400 text-[10px] font-medium leading-none">
               c
             </span>
             <span>2026 Hatīso. All rights reserved.</span>
           </div>
 
           <div className="flex items-center gap-6 sm:gap-8">
-            <Link href="/terms" className="transition-colors hover:text-white">
+            <Link href="/terms" className="transition-colors hover:text-cloud">
               Terms of use
             </Link>
             <Link
               href="/privacy"
-              className="transition-colors hover:text-white"
+              className="transition-colors hover:text-cloud"
             >
               Privacy policy
             </Link>

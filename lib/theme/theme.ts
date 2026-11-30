@@ -6,9 +6,9 @@ import { useLayoutEffect, useSyncExternalStore } from 'react';
  * App colour themes and light/dark mode. The colours live in app/theme.css: Classic is the base set of tokens,
  * every other theme overrides them under `html[data-theme="<id>"]`, and each theme's dark mode under
  * `html[data-theme="<id>"][data-mode="dark"]`.
- * The picker only applies inside the signed-in dashboard (THEMED_PATH), which uses Hatiso Monochrome in light
- * mode until the user picks otherwise; the landing, marketing and auth pages always use Classic in light mode
- * (BASE_THEME). Both choices are stored in this browser only (localStorage) and applied
+ * The landing, marketing and auth pages always use Hatiso Monochrome in light mode (BASE_THEME). The picker
+ * only applies inside the signed-in dashboard (THEMED_PATH), which uses Hatiso Monochrome in light mode until
+ * the user picks otherwise. Both choices are stored in this browser only (localStorage) and applied
  * before first paint by the inline script in app/layout.tsx (THEME_INIT_SCRIPT) on a full page load,
  * and by useDashboardTheme() when the dashboard is reached by client-side navigation.
  */
@@ -64,7 +64,7 @@ export type ModeChoice = (typeof MODES)[number]['id'];
 export type ColorMode = 'light' | 'dark';
 
 /** The look of every page outside the dashboard (and what the server renders). */
-export const BASE_THEME: ThemeId = 'classic';
+export const BASE_THEME: ThemeId = 'hatiso';
 /** The dashboard's theme until the user chooses one in Appearance. */
 export const DEFAULT_THEME: ThemeId = 'hatiso';
 export const DEFAULT_MODE: ModeChoice = 'light';
@@ -149,7 +149,7 @@ export function setMode(mode: ModeChoice) {
 
 /**
  * Mount in the dashboard layout: applies the saved theme and mode while the dashboard is open, follows the
- * device when the mode is "Match device", and puts Classic light back when the user leaves (e.g. the logo link).
+ * device when the mode is "Match device", and puts Hatiso light back when the user leaves (e.g. the logo link).
  */
 export function useDashboardTheme() {
   useLayoutEffect(() => {

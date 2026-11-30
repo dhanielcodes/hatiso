@@ -144,12 +144,17 @@ export const registerSchema = Yup.object({
     .required(),
 });
 
-/** Contact form, sent to POST /api/public/expressions-of-interest. Role and website are optional. */
+/** Contact form, sent to POST /api/public/expressions-of-interest. Role, phone and website are optional. */
 export const contactSchema = Yup.object({
+  topic: Yup.string().required(),
   contactName: requiredString('Your name'),
   contactRole: Yup.string().trim().default(''),
   email: emailSchema,
-  phone: loosePhoneSchema,
+  /** Checked only when filled in. */
+  phone: Yup.string()
+    .trim()
+    .test('phone-length', 'Phone number is too short', (v) => !v || v.replace(/\D/g, '').length >= 7)
+    .default(''),
   organisation: requiredString('Organisation'),
   tenantType: requiredString('Organisation type'),
   country: requiredString('Country'),

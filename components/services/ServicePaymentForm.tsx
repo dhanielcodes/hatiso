@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Form, Formik, useFormikContext } from 'formik';
 import * as Yup from 'yup';
 import { AlertCircle, Mail, Phone } from 'lucide-react';
@@ -20,7 +20,9 @@ import type {
 } from '@/lib/api/digitalServices';
 import { SERVICE_LABEL_BY_SLUG } from '@/lib/digitalServices/categoryServices';
 import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
+import { ALL_DIGITAL_SERVICES } from './ServiceTabsSelector';
 import ProviderSelector, {
+  providerLogoSrc,
   type ProviderItem,
   type ProviderSelectorType,
 } from './ProviderSelector';
@@ -59,21 +61,34 @@ interface ServicePaymentFormProps {
   hideProductSelector?: boolean;
   variant?: 'marketplace' | 'dashboard';
   initialEmail?: string;
+  /** Called as the form changes, so the page hero can mirror the receipt. */
+  onDraftChange?: (draft: ServiceDraft) => void;
 }
 
-const providerImages: Record<string, string> = {
-  mtn: '/images/network_mtn.png',
-  airtel: '/images/network_airtel.png',
-  glo: '/images/network_glo.png',
-  '9mobile': '/images/network_9mobile.png',
-  dstv: '/images/tv_dstv.png',
-  gotv: '/images/tv_gotv.png',
-  ikeja: '/images/elec_ikeja.png',
-  ibedc: '/images/elec_ibedc.png',
-  ekedc: '/images/elec_ekedc.png',
-  jos: '/images/elec_jos.png',
-  kaduna: '/images/elec_kaduna.png',
+export type ServiceDraft = {
+  billerCode: string;
+  billerName: string;
+  amountMinor: number;
+  recipient: string;
 };
+
+/** Quick amounts from the Service board, in naira. Only the ones inside the product's limits are shown. */
+const QUICK_AMOUNTS = [100, 200, 500, 1000, 2000];
+/** The public service page's "Top up" amounts (final design): three to a row. */
+const MARKETPLACE_QUICK_AMOUNTS = [100, 500, 1000, 2000, 5000, 10000];
+
+/** The line under the service name at the top of the public form card. */
+const SERVICE_PROMPTS: Record<string, string> = {
+  airtime: 'Enter the number to top up.',
+  data: 'Pick a bundle and enter the number.',
+  'internet-services': 'Pick a plan and enter your account number.',
+  electricity: 'Enter your meter number and the amount.',
+  tv: 'Enter your smartcard number to renew.',
+  betting: 'Enter your customer ID to fund your wallet.',
+  education: 'Pick a product and enter the details.',
+  insurance: 'Pick a policy and enter the details.',
+};
+
 
 const providerSelectorType: ProviderSelectorType = 'image';
 
@@ -217,7 +232,7 @@ function toProviderItems(
     id: biller.billerCode,
     name: biller.billerName,
     imageSrc:
-      type === 'image' ? biller?.logoUrl || providerImages[biller.billerCode.toLowerCase()] : undefined,
+      type === 'image' ? providerLogoSrc(biller) : undefined,
   }));
 }
 
@@ -257,6 +272,57 @@ function DynamicFormField({ field }: { field: DigitalServiceFormField }) {
   );
 }
 
+function QuickAmounts({ field, look = 'chips' }: { field: DigitalServiceFormField; look?: 'chips' | 'grid' }) {
+  const { values, setFieldValue } = useFormikContext<DynamicServiceFormValues>();
+  const current = Number(valueAtPath(values, field.path) ?? 0);
+  const options = (look === 'grid' ? MARKETPLACE_QUICK_AMOUNTS : QUICK_AMOUNTS).map((n) => n * 100).filter(
+    (minor) => (field.minimum === null || minor >= field.minimum) && (field.maximum === null || minor <= field.maximum)
+  );
+  if (field.readOnly || !options.length) return null;
+  if (look === 'grid') {
+    return (
+      <div className="grid grid-cols-3 gap-2" aria-label="Top up amounts">
+        {options.map((minor) => {
+          const on = current === minor;
+          return (
+            <button
+              key={minor}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setFieldValue(field.path, minor)}
+              className={`hz-press min-h-10 rounded-md border px-2 text-[13px] whitespace-nowrap transition-colors ${
+                on ? 'border-carbon bg-carbon text-cloud' : 'border-grey-100 bg-white text-carbon hover:border-grey-400'
+              }`}
+            >
+              Pay <span className="font-medium">{(minor / 100).toLocaleString('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 2 })}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+  return (
+    <div className="-mt-2 flex flex-wrap gap-2" aria-label="Quick amounts">
+      {options.map((minor) => {
+        const on = current === minor;
+        return (
+          <button
+            key={minor}
+            type="button"
+            aria-pressed={on}
+            onClick={() => setFieldValue(field.path, minor)}
+            className={`hz-press min-h-10 rounded-[10px] border px-4 text-sm font-medium transition-colors ${
+              on ? 'border-brand-305 bg-brand-305 text-on-brand' : 'border-tone-100 bg-surface text-tone-744 hover:border-tone-414'
+            }`}
+          >
+            {nairaLabel(minor)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function DynamicFields({
   activeSlug,
   activeTitle,
@@ -266,6 +332,7 @@ function DynamicFields({
   hideBillerSelector = false,
   hideProductSelector = false,
   variant = 'marketplace',
+  onDraftChange,
 }: {
   activeSlug: string;
   activeTitle?: string;
@@ -275,6 +342,7 @@ function DynamicFields({
   hideBillerSelector?: boolean;
   hideProductSelector?: boolean;
   variant?: 'marketplace' | 'dashboard';
+  onDraftChange?: (draft: ServiceDraft) => void;
 }) {
   const { values, errors, submitCount } = useFormikContext<DynamicServiceFormValues>();
   const selectedBiller = billers.find((biller) => biller.billerCode === values.billerCode) ?? billers[0];
@@ -282,26 +350,101 @@ function DynamicFields({
   const selectedProduct = products.find((product) => product.code === values.productCode) ?? products[0];
 
 
+  const amountMinor = Number(valueAtPath(values, 'amountMinor') ?? selectedProduct?.fixedAmountMinor ?? 0) || 0;
+  const recipient = String(valueAtPath(values, 'recipient') ?? '');
+  const billerCode = selectedBiller?.billerCode ?? '';
+  const billerName = selectedBiller?.billerName ?? '';
+  useEffect(() => {
+    onDraftChange?.({ billerCode, billerName, amountMinor, recipient });
+  }, [onDraftChange, billerCode, billerName, amountMinor, recipient]);
+
   if (!selectedBiller || !selectedProduct) return null;
 
   const topLevelError = submitCount > 0 ? Object.values(errors).find((error) => typeof error === 'string') : undefined;
+  const label = SERVICE_LABEL_BY_SLUG[activeSlug] ?? activeTitle ?? '';
+  const visibleFields = selectedProduct.formFields.filter((field) => field.type !== 'hidden' && field.path !== 'productCode');
+  const isMarketplace = variant === 'marketplace';
+
+  const fields = (
+    <>
+      {typeof topLevelError === 'string' ? <div className="flex items-center gap-2 rounded-lg border border-status-error/30 bg-status-error/8 px-3.5 py-3 text-sm text-status-error"><AlertCircle className="h-4 w-4 shrink-0" /><span>{topLevelError}</span></div> : null}
+      {!hideBillerSelector && (
+        <ProviderSelector
+          label={isMarketplace ? 'Select biller' : ['airtime', 'data'].includes(activeSlug) ? 'Network' : 'Provider'}
+          providers={toProviderItems(billers, providerSelectorType)}
+          selectedId={selectedBiller.billerCode}
+          onSelect={onBillerChange}
+          type={providerSelectorType}
+          look={isMarketplace ? 'circles' : 'cards'}
+        />
+      )}
+      {!hideProductSelector && <SelectField name="productCode" label="Plan" required placeholder="Select a plan" options={products.map((product) => ({ value: product.code, label: product.name }))} onValueChange={onProductChange} />}
+      {visibleFields.map((field) =>
+        isMarketplace && field.path === 'amountMinor' && !field.readOnly ? (
+          // Final design: "Amount" over a grey panel with the "Top up" amounts and the amount field
+          <div key={field.path} className="flex flex-col">
+            <p className="mb-2 text-sm font-medium text-carbon">Amount</p>
+            <div className="flex flex-col gap-4 rounded-lg bg-cloud p-4">
+              <div className="flex flex-col gap-2">
+                <p className="text-[13px] font-medium text-grey-700">Top up</p>
+                <QuickAmounts field={field} look="grid" />
+              </div>
+              <DynamicFormField field={{ ...field, label: 'Enter Amount' }} />
+            </div>
+          </div>
+        ) : (
+          <React.Fragment key={field.path}>
+            <DynamicFormField field={field} />
+            {field.path === 'amountMinor' && <QuickAmounts field={field} />}
+          </React.Fragment>
+        )
+      )}
+      {!selectedProduct.formFields.some((field) => field.path === 'email') && (
+        <TextField
+          name="email"
+          type="email"
+          label={<>Email for receipt <span className="font-normal text-grey-500">(optional)</span></>}
+          placeholder="Enter your email address"
+          startIcon={<Mail className="h-4 w-4" />}
+        />
+      )}
+    </>
+  );
+
+  if (variant === 'dashboard') {
+    return (
+      <Form className="space-y-5" noValidate>
+        {fields}
+        <SubmitButton className="hz-press flex min-h-13 w-full items-center justify-center rounded-xl bg-brand-305 text-[15px] font-medium text-on-brand hover:bg-brand-361">Continue</SubmitButton>
+      </Form>
+    );
+  }
+
+  // Final design: one centred white card with the service name on top and Continue at the bottom.
+  const serviceIcon = (ALL_DIGITAL_SERVICES.find((service) => service.slug === activeSlug) ?? ALL_DIGITAL_SERVICES[0]).icon;
   return (
-    <Form className={variant === 'dashboard' ? 'space-y-5' : 'mt-6 space-y-5'} noValidate>
-      {variant === 'marketplace' && <div className="text-center">
-        <h2 className="text-xl font-bold capitalize text-slate-900 sm:text-2xl">{SERVICE_LABEL_BY_SLUG[activeSlug] ?? activeTitle}</h2>
-        <p className="mt-1 text-xs text-slate-500 sm:text-sm">Choose a provider and product to continue.</p>
-      </div>}
-      {typeof topLevelError === 'string' ? <div className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs text-red-600"><AlertCircle className="h-4 w-4 shrink-0" /><span>{topLevelError}</span></div> : null}
-      {!hideBillerSelector && <ProviderSelector label="Select biller" providers={toProviderItems(billers, providerSelectorType)} selectedId={selectedBiller.billerCode} onSelect={onBillerChange} type={providerSelectorType} />}
-      {!hideProductSelector && <SelectField name="productCode" label="Select product" required placeholder="Select a product" options={products.map((product) => ({ value: product.code, label: product.name }))} onValueChange={onProductChange} />}
-      {selectedProduct.formFields.filter((field) => field.type !== 'hidden' && field.path !== 'productCode').map((field) => <DynamicFormField key={field.path} field={field} />)}
-      {!selectedProduct.formFields.some((field) => field.path === 'email') && <TextField name="email" type="email" label="Email for receipt (optional)" placeholder="Enter your email address" startIcon={<Mail className="h-4 w-4" />} />}
-      <SubmitButton className="w-full rounded-xl bg-brand-305 py-3.5 text-center text-sm font-bold text-on-brand shadow-md transition-all duration-200 hover:bg-brand-361 hover:shadow-lg active:scale-[0.99]">Continue</SubmitButton>
+    <Form noValidate className="mx-auto w-full max-w-[460px]">
+      <div className="hz-rise overflow-hidden rounded-2xl bg-white text-carbon shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)]" style={{ '--d': 3 } as React.CSSProperties}>
+        <div className="flex flex-col items-center gap-1 border-b border-grey-100 px-6 pt-5 pb-4 text-center">
+          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-[-0.01em] [&_svg]:h-6 [&_svg]:w-6">
+            {serviceIcon}
+            {label}
+          </h2>
+          <p className="text-[13px] text-grey-600">{SERVICE_PROMPTS[activeSlug] ?? 'Fill in the details to continue.'}</p>
+        </div>
+        <div className="flex flex-col gap-5 p-5 sm:p-6">
+          {fields}
+          <SubmitButton className="hz-press flex min-h-11 w-full items-center justify-center rounded-lg bg-carbon text-sm font-medium text-cloud hover:bg-graphite disabled:bg-grey-400">
+            Continue
+          </SubmitButton>
+          <p className="-mt-2 text-center text-xs text-grey-500">Any service fee is shown before you pay.</p>
+        </div>
+      </div>
     </Form>
   );
 }
 
-export default function ServicePaymentForm({ activeSlug, activeTitle, billers, isLoading = false, isError = false, submissionError, isFading, onValidated, formResetKey = 0, initialBillerCode, hideBillerSelector = false, hideProductSelector = false, variant = 'marketplace', initialEmail = '' }: ServicePaymentFormProps) {
+export default function ServicePaymentForm({ activeSlug, activeTitle, billers, isLoading = false, isError = false, submissionError, isFading, onValidated, formResetKey = 0, initialBillerCode, hideBillerSelector = false, hideProductSelector = false, variant = 'marketplace', initialEmail = '', onDraftChange }: ServicePaymentFormProps) {
   const [selectedBillerCode, setSelectedBillerCode] = useState<string | undefined>(initialBillerCode);
   const [selectedProductCode, setSelectedProductCode] = useState<string>();
   const selectedBiller = billers.find((biller) => biller.billerCode === selectedBillerCode) ?? billers[0];
@@ -314,11 +457,15 @@ export default function ServicePaymentForm({ activeSlug, activeTitle, billers, i
   );
 
   return (
-    <div className={variant === 'dashboard' ? 'w-full py-6' : `w-full max-w-xl rounded-3xl border border-slate-100 bg-surface p-6 shadow-2xl transition-all duration-300 ease-out sm:p-8 ${isFading ? 'scale-[0.99] opacity-30 blur-[0.4px]' : 'scale-100 opacity-100 blur-0'}`}>
-      {isLoading ? <ServiceFormSkeleton /> : null}
-      {isError ? <p className="py-14 text-center text-sm text-red-600">We could not load services right now. Please try again.</p> : null}
-      {!isLoading && !isError && !initialValues ? <p className="py-14 text-center text-sm text-slate-500">No purchasable products are available for this service.</p> : null}
-      {/* {submissionError && !isLoading && !isError ? <div className="mb-5 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-600"><AlertCircle className="h-4 w-4 shrink-0" />{submissionError}</div> : null} */}
+    <div className={variant === 'dashboard' ? 'w-full py-6' : `w-full transition-all duration-300 ease-out ${isFading ? 'opacity-30 blur-[0.4px]' : 'opacity-100 blur-0'}`}>
+      {(isLoading || isError || !initialValues) && (
+        <div className={variant === 'dashboard' ? '' : 'mx-auto w-full max-w-[460px] rounded-2xl bg-white p-6 text-carbon'}>
+          {isLoading ? <ServiceFormSkeleton /> : null}
+          {isError ? <p className="py-14 text-center text-sm text-status-error">We could not load services right now. Please try again.</p> : null}
+          {!isLoading && !isError && !initialValues ? <p className="py-14 text-center text-sm text-grey-600">No purchasable products are available for this service.</p> : null}
+        </div>
+      )}
+      {/* {submissionError && !isLoading && !isError ? <div className="mb-5 flex items-center gap-2 rounded-xl bg-status-error/8 p-3 text-xs font-medium text-status-error"><AlertCircle className="h-4 w-4 shrink-0" />{submissionError}</div> : null} */}
       {initialValues && selectedBiller && selectedProduct && validationSchema ? (
         <Formik<DynamicServiceFormValues>
           key={`${selectedBiller.billerCode}-${selectedProduct.code}-${formResetKey}`}
@@ -335,7 +482,7 @@ export default function ServicePaymentForm({ activeSlug, activeTitle, billers, i
               recipient: recipientNumber,
               ...(contactPhone ? { contactPhone } : {}),
             };
-            return onValidated({ slug: activeSlug, providerId: biller.billerCode, providerName: biller.billerName, providerImage: providerSelectorType === 'image' ? providerImages[biller.billerCode.toLowerCase()] : undefined, recipientNumber, amount: Number.isFinite(amountMinor) ? amountMinor / 100 : 0, amountMinor: Number.isFinite(amountMinor) ? amountMinor : 0, email: String(valueAtPath(values, 'email') ?? ''), productCode: product.code, values: apiValues });
+            return onValidated({ slug: activeSlug, providerId: biller.billerCode, providerName: biller.billerName, providerImage: providerSelectorType === 'image' ? providerLogoSrc(biller) : undefined, recipientNumber, amount: Number.isFinite(amountMinor) ? amountMinor / 100 : 0, amountMinor: Number.isFinite(amountMinor) ? amountMinor : 0, email: String(valueAtPath(values, 'email') ?? ''), productCode: product.code, values: apiValues });
           }}
         >
           <DynamicFields
@@ -345,6 +492,7 @@ export default function ServicePaymentForm({ activeSlug, activeTitle, billers, i
             hideBillerSelector={hideBillerSelector}
             hideProductSelector={hideProductSelector}
             variant={variant}
+            onDraftChange={onDraftChange}
             onBillerChange={(billerCode) => {
               setSelectedBillerCode(billerCode);
               setSelectedProductCode(undefined);

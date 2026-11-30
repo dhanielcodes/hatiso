@@ -270,6 +270,8 @@
 }
 
 [data-theme="hatiso"] {
+  /* Headline highlight words and text selection use the accent (a white-label bank's colour when set). */
+  --color-highlight: var(--color-accent);
   --color-success-57: #F1F2F4;
   --color-success-96: #D3D4D5;
   --color-success-326: #23272F;
@@ -510,6 +512,39 @@
  * their label (text-on-brand) to Carbon. A light card nested inside a dark area switches it back.
  */
 @theme {
+  /*
+   * Hatiso brand palette (Brand Essentials), fixed in every theme: Carbon/Graphite surfaces, Cloud for
+   * light areas and text on dark, Silver for dividers and focus. The greys are the supporting greys.
+   * (Public pages use the themed tokens with data-theme="hatiso"; these are for code that needs the
+   * brand colours whatever the theme.)
+   */
+  --color-carbon: #12151A;
+  --color-graphite: #23272F;
+  --color-cloud: #F1F2F4;
+  --color-silver: #B8BCC2;
+  --color-grey-100: #D3D4D5;
+  --color-grey-150: #C9CACB;
+  --color-grey-400: #919397;
+  --color-grey-500: #79797A;
+  --color-grey-600: #616366;
+  --color-grey-700: #484B52;
+  --color-grey-800: #393C40;
+  --color-grey-900: #303031;
+  /*
+   * Hatiso's accent is Silver, the brand palette's only accent (no added colours). An onboarded bank
+   * swaps in its brand colour by overriding these two variables on a wrapper (see lib/theme/accent.ts).
+   * Use sparingly: headline highlight words (via `highlight` in Hatiso), text selection, bank cards and dialogs.
+   * As text it is only readable on dark surfaces; on light ones use it as a fill with `on-accent` text.
+   * Bank colours appear only inside that bank's own area (its card or dialog), never in the Hatiso frame.
+   */
+  --color-accent: #B8BCC2;
+  --color-on-accent: #12151A;
+  /* Brand status colour (always shown with a text label). */
+  --color-status-success: #287A4B;
+  --color-status-warning: #9B6200;
+  --color-status-error: #B42318;
+  /* Highlighted words in headlines on dark public pages (hero, auth panel, 404). The accent in Hatiso. */
+  --color-highlight: #FF6500;
   --color-on-brand: #FFFFFF;
   /* Card and panel background: white in light mode, dark in dark mode. */
   --color-surface: #FFFFFF;
@@ -1070,6 +1105,7 @@
  * (as on Hatiso's dark areas) and every tint snaps to a brand grey. Status colours are brightened for Graphite.
  * Panels that are dark in the design (sidebar, banners) get Hatiso's own dark-area values via the second block. */
 [data-theme="hatiso"][data-mode="dark"] {
+  --color-highlight: var(--color-accent);
   color-scheme: dark;
   --color-surface: #23272F;
   --color-tone-1000: #F1F2F4;
@@ -1380,6 +1416,7 @@
 [data-theme="hatiso"][data-mode="dark"] [class~="bg-tone-763"],
 [data-theme="hatiso"][data-mode="dark"] [class~="bg-tone-774"],
 [data-theme="hatiso"][data-mode="dark"] [class~="bg-tone-822"] {
+  --color-highlight: var(--color-accent);
   --color-surface: #FFFFFF;
   --color-tone-1000: #000000;
   --color-brand-60: #F1F2F4;
