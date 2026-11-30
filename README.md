@@ -278,13 +278,14 @@ The landing, auth, service, contact, banks and 404 pages use the Hatiso redesign
   - **Hero:** the headline on the left and two tiles on the right (every service, and banking). The headline rotates every 4.5s, the matching tile lights up with a progress bar, and picking a tile shows its message.
   - **Popular Categories:** five tiles to a row from the categories API, with the paid-receipt photo card on the right (`PROMO_IMAGE`).
   - **Banks:** "Bank the way you already do, just in one place" with up to 12 bank tiles and See all Banks. Tapping a tile opens `BankOpenDialog`.
-  - **Solutions:** the Personal | Business switch (see Home page configuration).
+  - **Solutions:** separate Personal and Business cards, one under the other (see Home page configuration).
   - **CTA:** "Ready when you are." with Create a free account and Pay a bill.
   - **Footer:** Digital Services, Business and Company columns, social links, Terms of use and Privacy policy.
 - **Service pages** (`/services/<slug>`, `components/services/ServiceDetailPage.tsx`), all on Carbon:
   - The hero has a live receipt that follows the form.
   - Under it is "Select a service below to continue": a row of service tiles with round arrows (`ServiceTabsSelector`), where the chosen tile is Carbon.
   - Then comes one centred white form card (`ServicePaymentForm`, marketplace variant). The service name and a one-line prompt (`SERVICE_PROMPTS`) sit at the top. Select biller shows round logos on a grey panel (`ProviderSelector` with `look="circles"`), followed by the API's fields. Amount sits on a grey panel with six "Top up" amounts (`MARKETPLACE_QUICK_AMOUNTS`) and the amount field. The card ends with Email for receipt (optional) and Continue.
+  - The form is keyed by biller and product, so it remounts when either changes. The card's entrance animation (`hz-rise`) sits on a wrapper outside it, so picking another biller doesn't replay it.
   - The dashboard's Pay bills screen uses the same form with `variant="dashboard"` and keeps its own look.
 - **Auth pages** use `components/auth/AuthLayout.tsx` (form on the right, `AuthBrandPanel` photo panel on the left).
 
@@ -339,8 +340,8 @@ What every visitor sees on the home page (`/`) comes from `GET /api/public/marke
 | --- | --- |
 | `FEATURED_DIGITAL_SERVICES` | Popular Categories (`PopularCategories`) |
 | `FEATURED_BANKS` | Banks section (`BanksSection`) |
-| `AUDIENCE` | The Personal tab of Solutions (`SolutionsSection`), anchor `/#personal` |
-| `BUSINESS` | The Business tab of Solutions, anchor `/#business`. With only one of the two visible, the Personal/Business switch is hidden and that tab shows alone; with neither, the section is left out. |
+| `AUDIENCE` | The Personal card of Solutions (`SolutionsSection`), anchor `/#personal` |
+| `BUSINESS` | The Business card of Solutions, under the Personal card, anchor `/#business`. With neither card visible, the section is left out. |
 | `CTA` | Call-to-action banner (`CtaBanner`) |
 
 - **Page loader:** `components/marketplace/HomePageLoader.tsx` covers the whole home page (logo and spinner) until the configuration answers, then fades out, so visitors never see sections appear or disappear. Scrolling is locked while it shows. A failed load also ends it.
@@ -353,7 +354,8 @@ What every visitor sees on the home page (`/`) comes from `GET /api/public/marke
 
 
 **Solutions** (`components/marketplace/SolutionsSection.tsx`):
-- A Personal | Business switch (final design) above one card. The chosen tab lives in `uiStore` (`solutionsTab`), so the navbar's **For Business** link (`/#business`) opens the Business tab from any page. Landing on `/#personal` or `/#business` opens that tab and scrolls to the section once the page configuration loads.
+- Two separate cards, no tabs: Personal (`#personal`), then Business (`#business`) with more space above it. The navbar's **For Business** link (`/#business`) goes straight to the Business card from any page.
+- The cards only render once the page configuration loads, so landing on `/#personal` or `/#business` scrolls to that card then. It stays on the card while sections above it finish loading, for up to 2 seconds or until the visitor scrolls.
 - Each card is a carousel that changes every 4.2s and pauses on hover. All slides share one grid cell, so a card is always as tall as its tallest slide and the page doesn't move when the slide changes.
 - Both Business slides use the dashboard image (`manage-your-transactions.png`) so they match.
 

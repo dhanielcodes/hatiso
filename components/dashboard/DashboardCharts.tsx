@@ -32,8 +32,8 @@ Chart.register(
   Tooltip
 );
 
-// Canvas can't read CSS variables. Classic and Hatiso have hand-picked colours; the hue themes
-// (Ocean, Forest, Plum) take the line from their accent token. In dark mode Hatiso draws a Cloud line on grey-900
+// Canvas can't read CSS variables. Hatiso has hand-picked colours; the hue themes (Ocean, Forest, Plum) take the
+// line from their accent token, with the old Classic colours as fallbacks (Classic is switched off in lib/theme/theme.ts). In dark mode Hatiso draws a Cloud line on grey-900
 // gridlines, and the others keep their line with ticks and gridlines read from the dark tokens.
 type SpendingColors = { line: string; fill: [string, string]; tooltipBody: string; tooltipTitle: string; tick: string; grid: string };
 const CLASSIC_SPENDING: SpendingColors = { line: '#F45A08', fill: ['rgba(255, 142, 80, 0.52)', 'rgba(255, 142, 80, 0.02)'], tooltipBody: '#162C3B', tooltipTitle: '#69707B', tick: '#7F8085', grid: '#F5F2F0' };
@@ -42,12 +42,9 @@ const DARK_SPENDING: SpendingColors = { line: '#F1F2F4', fill: ['rgba(184, 188, 
 
 function spendingColors(theme: ThemeId, mode: ColorMode): SpendingColors {
   if (theme === 'hatiso') return mode === 'dark' ? DARK_SPENDING : HATISO_SPENDING;
-  let colors = CLASSIC_SPENDING;
-  if (theme !== 'classic') {
-    const fill = themeColor('brand-249', '#FF8A4C');
-    colors = { ...CLASSIC_SPENDING, line: themeColor('brand-333', CLASSIC_SPENDING.line), fill: [withAlpha(fill, 0.52), withAlpha(fill, 0.02)] };
-    if (mode === 'light') colors.tooltipBody = themeColor('ink-709', CLASSIC_SPENDING.tooltipBody);
-  }
+  const fill = themeColor('brand-249', '#FF8A4C');
+  let colors: SpendingColors = { ...CLASSIC_SPENDING, line: themeColor('brand-333', CLASSIC_SPENDING.line), fill: [withAlpha(fill, 0.52), withAlpha(fill, 0.02)] };
+  if (mode === 'light') colors.tooltipBody = themeColor('ink-709', CLASSIC_SPENDING.tooltipBody);
   if (mode === 'dark') colors = { ...colors, tick: themeColor('tone-405', CLASSIC_SPENDING.tick), grid: themeColor('tone-78', CLASSIC_SPENDING.grid) };
   return colors;
 }

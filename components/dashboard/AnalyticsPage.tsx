@@ -81,7 +81,6 @@ const SLOT_KEYS = ['morning', 'noon', 'evening', 'night'] as const;
 const CLASSIC_HEAT = ['#F7E1D5', '#F5B692', '#E1966C', '#D9622B'];
 function heatColorsFor(theme: ThemeId, mode: ColorMode): string[] {
     if (theme === 'hatiso') return mode === 'dark' ? ['#303031', '#616366', '#B8BCC2', '#F1F2F4'] : ['#F1F2F4', '#C9CACB', '#79797A', '#23272F'];
-    if (theme === 'classic' && mode === 'light') return CLASSIC_HEAT;
     return [themeColor('brand-95', CLASSIC_HEAT[0]), themeColor('brand-212', CLASSIC_HEAT[1]), themeColor('brand-249', CLASSIC_HEAT[2]), themeColor('brand-365', CLASSIC_HEAT[3])];
 }
 const HEAT_LABELS = ['<2', '2-4', '5-20', '>20'];
