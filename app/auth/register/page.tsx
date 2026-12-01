@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Formik, Form } from 'formik';
 import * as Yup from 'yup';
+import { hasConsecutiveRun, NO_CONSECUTIVE_MESSAGE } from '@/lib/validation/schemas';
 import { toast } from 'sonner';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useAuthStore } from '@/lib/store/authStore';
@@ -14,6 +15,8 @@ import AuthLayout, { AUTH_ERROR, AUTH_LINK, AUTH_PRIMARY, AuthHeading } from '@/
 import StepIndicator from '@/components/auth/StepIndicator';
 import PasswordStrength from '@/components/auth/PasswordStrength';
 import VerifyContactPanel from '@/components/auth/VerifyContactPanel';
+import LegalDialog from '@/components/legal/LegalDialog';
+import { PRIVACY, TERMS } from '@/components/legal/legalContent';
 import {
   clearVerificationContext,
   formatNigerianPhone,
@@ -61,6 +64,7 @@ const step2Schema = Yup.object({
     .min(8, 'At least 8 characters')
     .matches(/[A-Z]/, 'At least 1 uppercase letter')
     .matches(/[0-9]/, 'At least 1 number')
+    .test('no-consecutive', NO_CONSECUTIVE_MESSAGE, (v = '') => !hasConsecutiveRun(v))
     .required('Password is required'),
   confirmPassword: Yup.string()
     .oneOf([Yup.ref('password')], 'Passwords do not match')
@@ -152,6 +156,8 @@ export default function RegisterPage() {
   const isRegistering = register.isPending || resume.isPending;
 
   const [showSuccess, setShowSuccess] = useState(false);
+  // Terms or privacy pop-up opened from the agreement checkbox.
+  const [legalDoc, setLegalDoc] = useState<'terms' | 'privacy' | null>(null);
   const [createdName, setCreatedName] = useState('');
 
   const isEmailMethod = step1Data.method === 'email';
@@ -229,7 +235,7 @@ export default function RegisterPage() {
                     setStep(2);
                   }}
                 >
-                  {({ setErrors, setTouched }) => (
+                  {({ setErrors, setTouched, setFieldValue }) => (
                     <Form className="flex flex-col gap-5" noValidate>
                       <MethodTabs
                         value={step1Data.method}
@@ -281,17 +287,43 @@ export default function RegisterPage() {
                         label={
                           <>
                             I agree to the{' '}
-                            <Link href="/terms" className={AUTH_LINK}>
+                            {/* Buttons, not links: they open the pop-up (preventDefault stops the label ticking the box) */}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setLegalDoc('terms');
+                              }}
+                              className={AUTH_LINK}
+                            >
                               Terms of Service
-                            </Link>{' '}
+                            </button>{' '}
                             and{' '}
-                            <Link href="/privacy" className={AUTH_LINK}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setLegalDoc('privacy');
+                              }}
+                              className={AUTH_LINK}
+                            >
                               Privacy Policy
-                            </Link>
+                            </button>
                             .
                           </>
                         }
                       />
+
+                      {legalDoc && (
+                        <LegalDialog
+                          doc={legalDoc === 'terms' ? TERMS : PRIVACY}
+                          onClose={() => setLegalDoc(null)}
+                          onAgree={() => {
+                            setFieldValue('agreeTerms', true);
+                            setLegalDoc(null);
+                          }}
+                        />
+                      )}
 
                       <SubmitButton className={BTN}>Continue<ArrowRight className="h-4 w-4" aria-hidden="true" /></SubmitButton>
                     </Form>

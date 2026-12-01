@@ -1,14 +1,9 @@
-import type { ReactNode } from 'react';
+import type { LegalSection } from './legalContent';
 import Link from 'next/link';
 import Navbar from '@/components/marketplace/Navbar';
 import Footer from '@/components/marketplace/Footer';
 
-export type LegalSection = {
-  /** Anchor id, used by the contents list (e.g. "cookies" → /privacy#cookies). */
-  id: string;
-  title: string;
-  body: ReactNode;
-};
+export type { LegalSection } from './legalContent';
 
 /**
  * Shared layout for the legal pages (/terms, /privacy): dark header with the navbar, a contents list that

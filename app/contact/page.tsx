@@ -15,14 +15,8 @@ const rise = (d: number) => ({ '--d': d }) as React.CSSProperties;
 
 /**
  * The form is for businesses expressing interest in working with Hatiso (POST /api/public/expressions-of-interest),
- * not customer support. The topic only sets the message placeholder.
+ * not customer support.
  */
-const TOPICS = [
-  { id: 'business', label: 'Sell on Hatiso', placeholder: 'Tell us about your business and what you sell.' },
-  { id: 'bank', label: 'Bank partnership', placeholder: 'Tell us about your bank and who we should talk to.' },
-  { id: 'partner', label: 'Other partnership', placeholder: 'Tell us about your organisation and how you would like to work with us.' },
-];
-
 const CHANNELS = [
   {
     Icon: Mail,
@@ -55,7 +49,6 @@ const TIPS = [
 ];
 
 const initialValues: ContactFormValues = {
-  topic: 'business',
   contactName: '',
   contactRole: '',
   email: '',
@@ -173,8 +166,7 @@ export default function ContactPage() {
                   }
                 }}
               >
-                {({ values, setFieldValue }) => {
-                  const topic = TOPICS.find((t) => t.id === values.topic) ?? TOPICS[0];
+                {() => {
                   return (
                     <Form className="flex flex-col gap-6" noValidate>
                       <div className="flex flex-col gap-2">
@@ -184,28 +176,6 @@ export default function ContactPage() {
                           and partners. Need help with a payment? Sign in and visit Support.
                         </p>
                       </div>
-
-                      <fieldset className="flex flex-col gap-3">
-                        <legend className="mb-3 text-sm font-medium">What&apos;s it about?</legend>
-                        <div className="flex flex-wrap gap-2">
-                          {TOPICS.map((t) => {
-                            const on = values.topic === t.id;
-                            return (
-                              <button
-                                key={t.id}
-                                type="button"
-                                aria-pressed={on}
-                                onClick={() => setFieldValue('topic', t.id)}
-                                className={`hz-press min-h-10 rounded-[10px] border px-4 text-sm font-medium transition-colors ${
-                                  on ? 'border-carbon bg-carbon text-cloud' : 'border-grey-150 bg-white text-carbon hover:border-grey-400'
-                                }`}
-                              >
-                                {t.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </fieldset>
 
                       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-5">
                         <TextField name="contactName" label="Your name" placeholder="e.g. Ada Okafor" autoComplete="name" />
@@ -244,7 +214,7 @@ export default function ContactPage() {
                         />
                       </div>
 
-                      <TextAreaField name="message" label="Message" placeholder={topic.placeholder} rows={5} />
+                      <TextAreaField name="message" label="Message" placeholder="Tell us about your business and what you sell." rows={5} />
 
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <span className="text-[13px] text-grey-600">We&apos;ll only use your details to reply to this message.</span>

@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { Check, Lock, X } from 'lucide-react';
+import { PrintReceiptButton, ReceiptCard, type ReceiptData } from './PaymentReceipt';
 
 /** PayFlow board: confirm, processing and success dialogs around the Paystack checkout. */
 
@@ -136,53 +137,57 @@ export function ProcessingDialog({ title = 'Preparing your payment' }: { title?:
   );
 }
 
+/**
+ * After a successful payment: the full receipt (components/services/PaymentReceipt.tsx) with Print or save,
+ * a link to the dashboard's transactions for signed-in users, and Make another payment.
+ */
 export function PaymentSuccessDialog({
-  totalMinor,
-  line,
-  reference,
-  methodLabel,
+  receipt,
   receiptHref,
   guest,
   onAgain,
   onClose,
 }: {
-  totalMinor: number;
-  line: string;
-  reference: string;
-  methodLabel: string;
-  /** Where "View receipt" goes; hidden when there is nowhere to show it (guests). */
+  receipt: ReceiptData;
+  /** "View in transactions"; hidden when there is nowhere to show it (guests). */
   receiptHref?: string;
   guest?: boolean;
   onAgain: () => void;
   onClose: () => void;
 }) {
-  const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date());
   return (
     <Backdrop onClose={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="ok-title" className={PANEL}>
-        <div className="hz-stagger flex flex-col items-center gap-3 px-6 pt-7 pb-6 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-status-success text-white">
-            <Check className="h-6 w-6" strokeWidth={2.6} aria-hidden="true" />
-          </span>
-          <span className="text-[13px] font-medium text-status-success">Payment successful</span>
-          <h2 id="ok-title" className="text-4xl font-semibold tracking-[-0.02em] tabular-nums">{nairaParts(totalMinor).full}</h2>
-          <span className="text-sm text-grey-600">{line}</span>
+      <div role="dialog" aria-modal="true" aria-label="Payment receipt" className={PANEL}>
+        <div className="flex items-center justify-between px-6 pt-5 print:hidden">
+          <h2 className="text-base font-semibold">Receipt</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="hz-press flex h-9 w-9 items-center justify-center rounded-full bg-cloud text-carbon hover:bg-grey-100"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
-        <dl className="mx-6 rounded-xl border border-grey-100 text-sm">
-          <div className="flex justify-between gap-4 border-b border-cloud px-4 py-3"><dt className="text-grey-600">Reference</dt><dd className="max-w-[220px] truncate font-mono text-[13px] font-medium" title={reference}>{reference}</dd></div>
-          <div className="flex justify-between gap-4 border-b border-cloud px-4 py-3"><dt className="text-grey-600">Date</dt><dd className="font-medium">{date}</dd></div>
-          <div className="flex justify-between gap-4 px-4 py-3"><dt className="text-grey-600">Paid with</dt><dd className="font-medium">{methodLabel}</dd></div>
-        </dl>
-        <div className="flex flex-col gap-2.5 px-6 pt-5 pb-6">
-          {receiptHref && (
-            <Link href={receiptHref} className="hz-press inline-flex min-h-12 items-center justify-center rounded-[10px] bg-carbon text-sm font-medium text-cloud hover:bg-graphite">
-              View receipt
-            </Link>
-          )}
+        <div className="px-6 pt-4">
+          <ReceiptCard data={receipt} />
+        </div>
+        <div className="flex flex-col gap-2.5 px-6 pt-5 pb-6 print:hidden">
+          <div className={`grid gap-2.5 ${receiptHref ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            <PrintReceiptButton />
+            {receiptHref && (
+              <Link
+                href={receiptHref}
+                className="hz-press inline-flex min-h-12 items-center justify-center rounded-[10px] border border-grey-150 bg-white text-sm font-medium hover:border-grey-400"
+              >
+                View in transactions
+              </Link>
+            )}
+          </div>
           <button
             type="button"
             onClick={onAgain}
-            className={`hz-press inline-flex min-h-12 items-center justify-center rounded-[10px] text-sm font-medium ${receiptHref ? 'border border-grey-150 bg-white hover:border-grey-400' : 'bg-carbon text-cloud hover:bg-graphite'}`}
+            className="hz-press inline-flex min-h-12 items-center justify-center rounded-[10px] bg-carbon text-sm font-medium text-cloud hover:bg-graphite"
           >
             Make another payment
           </button>

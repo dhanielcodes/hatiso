@@ -2,17 +2,19 @@
 
 import React from 'react';
 import { Check } from 'lucide-react';
+import { hasConsecutiveRun } from '@/lib/validation/schemas';
 
 interface PasswordStrengthProps {
   password: string;
 }
 
-/** Password board rules list. The symbol rule is optional and never blocks sign-up. */
+/** Password board rules list. The symbol rule is optional and never blocks sign-up; the others are checked by the form too. */
 function getRules(pw: string) {
   return [
     { label: 'At least 8 characters', met: pw.length >= 8, optional: false },
     { label: 'One uppercase letter', met: /[A-Z]/.test(pw), optional: false },
     { label: 'One number', met: /[0-9]/.test(pw), optional: false },
+    { label: 'No 3 consecutive characters, like 123, abc or @@@', met: pw.length > 0 && !hasConsecutiveRun(pw), optional: false },
     { label: 'One symbol, like ! or #', met: /[^A-Za-z0-9]/.test(pw), optional: true },
   ];
 }

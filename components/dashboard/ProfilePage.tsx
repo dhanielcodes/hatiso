@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { Formik, Form, type FormikHelpers } from 'formik';
 import * as Yup from 'yup';
+import { hasConsecutiveRun } from '@/lib/validation/schemas';
 import { Bell, Check, ChevronRight, Lock, Monitor, Moon, Palette, Pencil, Sun, UserPlus, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNotificationSettings, useUpdateNotificationSettings } from '@/lib/queries/useNotifications';
@@ -52,6 +53,7 @@ const PASSWORD_RULES = [
     { id: 'upper', label: 'At least 1 uppercase', test: (v: string) => /[A-Z]/.test(v) },
     { id: 'number', label: 'At least 1 number', test: (v: string) => /\d/.test(v) },
     { id: 'length', label: 'At least 8 characters', test: (v: string) => v.length >= 8 },
+    { id: 'consecutive', label: 'No runs like 123, abc or @@@', test: (v: string) => v.length > 0 && !hasConsecutiveRun(v) },
 ];
 
 /* ─── Response helpers ─────────────────────────────────────────── */

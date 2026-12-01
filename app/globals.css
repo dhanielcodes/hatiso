@@ -262,3 +262,11 @@ body:has([data-hz-loader="loading"]) *:not([data-hz-loader], [data-hz-loader] *)
   .hz-loader__content { animation: none; transition: none; }
   .hz-loader__logo { animation: none; background: var(--color-cloud); }
 }
+
+/* Printing a payment receipt (components/services/PaymentReceipt.tsx, "Print or save"): only the receipt prints. */
+@media print {
+  body:has(.hz-print-receipt) * { visibility: hidden; }
+  body:has(.hz-print-receipt) .hz-print-receipt,
+  body:has(.hz-print-receipt) .hz-print-receipt * { visibility: visible; }
+  body:has(.hz-print-receipt) .hz-print-receipt { position: fixed; top: 0; left: 50%; width: 420px; transform: translateX(-50%); }
+}

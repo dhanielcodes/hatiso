@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  CheckCircle2,
   ChevronRight,
   Gift,
   GraduationCap,
@@ -25,6 +24,8 @@ import ProviderSelector from '@/components/services/ProviderSelector';
 import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
 import ServicePaymentForm, { type PendingPayment } from '@/components/services/ServicePaymentForm';
 import type { PaystackCheckoutRequest } from '@/components/services/PaystackCheckout';
+import { PrintReceiptButton, ReceiptCard } from '@/components/services/PaymentReceipt';
+import type { VerifiedGuestPayment } from '@/lib/api/digitalServices';
 import type { DigitalServiceOrder, GuestPaymentQuote } from '@/lib/api/digitalServices';
 import { CATEGORY_BY_SLUG, SINGLE_PRODUCT_SERVICES, billersForService, servicesForCategory } from '@/lib/digitalServices/categoryServices';
 import {
@@ -116,6 +117,8 @@ export default function DigitalServicesPage() {
   const [step, setStep] = useState<ModalStep>('service');
   const [payment, setPayment] = useState<PreparedPayment | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  // The verified payment, for the receipt on the success step.
+  const [verified, setVerified] = useState<VerifiedGuestPayment | null>(null);
   const [formResetKey, setFormResetKey] = useState(0);
   const [paymentRequest, setPaymentRequest] = useState<PaystackCheckoutRequest | null>(null);
   const paystackPublicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ?? '';
@@ -149,6 +152,7 @@ export default function DigitalServicesPage() {
     setSelectedBillerCode(undefined);
     setStep('service');
     setPayment(null);
+    setVerified(null);
     setIsProcessing(false);
     setPaymentRequest(null);
     setFormResetKey((key) => key + 1);
@@ -263,7 +267,32 @@ export default function DigitalServicesPage() {
 
         {step === 'review' && payment && <div className="px-6 py-8 sm:px-8"><div className="rounded-xl bg-tone-37 p-5"><p className="text-sm text-slate-500">Sending {selectedService.name.toLowerCase()} to</p><div className="mt-1 flex items-end justify-between gap-4"><p className="text-2xl font-semibold">{payment.recipientNumber}</p><p className="text-xl font-bold text-ink-626">- {formatNaira(payment.quote.totalMinor)}</p></div><p className="mt-2 text-sm font-medium text-ink-626">{payment.providerName}</p></div><h3 className="mt-8 text-xl font-semibold text-tone-625">Transaction details</h3><dl className="mt-4 divide-y divide-slate-100 text-sm"><div className="flex justify-between gap-5 py-4"><dt className="text-slate-500">Transfer to</dt><dd className="font-semibold">{payment.recipientNumber}</dd></div><div className="flex justify-between gap-5 py-4"><dt className="text-slate-500">Transaction type</dt><dd className="font-semibold">{selectedService.name}</dd></div><div className="flex justify-between gap-5 py-4"><dt className="text-slate-500">Amount to send</dt><dd className="font-semibold">{formatNaira(payment.quote.amountMinor)}</dd></div><div className="flex justify-between gap-5 py-4"><dt className="text-slate-500">Charges fee</dt><dd className="font-semibold">{formatNaira(payment.quote.feeMinor)}</dd></div></dl></div>}
 
-        {step === 'success' && payment && <div className="px-6 py-12 text-center sm:px-8"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-tone-57 text-success-445"><CheckCircle2 className="h-9 w-9" /></div><h2 className="mt-5 text-2xl font-semibold">Payment successful</h2><p className="mt-2 text-sm text-slate-500">Your {selectedService.name.toLowerCase()} payment of {formatNaira(payment.quote.totalMinor)} is being delivered.</p><button type="button" onClick={resetFlow} className="mt-8 w-full rounded-xl bg-brand-305 py-3.5 text-sm font-semibold text-on-brand transition hover:bg-brand-361 active:scale-[0.98]">Make another payment</button></div>}
+        {step === 'success' && payment && (
+          <div className="px-6 py-6 sm:px-8">
+            <ReceiptCard
+              data={{
+                service: selectedService.name,
+                provider: payment.providerName,
+                recipient: payment.recipientNumber,
+                amountMinor: payment.quote.amountMinor,
+                feeMinor: payment.quote.feeMinor,
+                totalMinor: payment.quote.totalMinor,
+                currency: payment.quote.currency,
+                reference: verified?.txnRef ?? payment.order.paymentReference ?? '',
+                orderReference: payment.order.reference,
+                paidAt: verified?.completedAt,
+                email: payment.email,
+                deliveryCode: payment.order.deliveryCode,
+                units: payment.order.units,
+                customerName: payment.order.customerName,
+              }}
+            />
+            <div className="mt-5 grid gap-2.5 sm:grid-cols-2 print:hidden">
+              <PrintReceiptButton />
+              <button type="button" onClick={resetFlow} className="min-h-12 rounded-xl bg-brand-305 text-sm font-semibold text-on-brand transition hover:bg-brand-361 active:scale-[0.98]">Make another payment</button>
+            </div>
+          </div>
+        )}
 
         {step !== 'success' && <div className="sticky bottom-0 border-t border-slate-100 bg-surface px-6 py-5 sm:px-8">{step === 'service' ? <button type="button" disabled={!selectedBiller || billersLoading} onClick={() => setStep('details')} className="w-full rounded-xl bg-brand-305 py-3.5 text-sm font-semibold text-on-brand transition hover:bg-brand-249 disabled:cursor-not-allowed disabled:opacity-50">Continue</button> : step === 'review' ? <div className="flex gap-3"><button type="button" onClick={() => setStep('details')} disabled={isProcessing} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 disabled:opacity-50">Back</button><button type="button" onClick={handlePay} disabled={isProcessing} aria-busy={isProcessing} className="flex flex-1 items-center justify-center rounded-xl bg-brand-305 py-3 text-sm font-semibold text-on-brand transition hover:bg-brand-361 disabled:cursor-not-allowed disabled:opacity-50">{isProcessing ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : 'Continue to payment'}</button></div> : null}</div>}
       </ModalShell>}
@@ -274,6 +303,7 @@ export default function DigitalServicesPage() {
         try {
           const verification = await verifyPaymentMutation.mutateAsync({ txnRef: response?.reference ?? response?.trxref ?? payment.order.paymentReference ?? '', guestToken: payment.order.guestToken });
           if (verification.status !== 'SUCCESSFUL') throw new Error('Your payment is still being confirmed.');
+          setVerified(verification);
           setPaymentRequest(null);
           setIsProcessing(false);
           setStep('success');

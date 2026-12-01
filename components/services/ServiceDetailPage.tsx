@@ -62,6 +62,7 @@ export default function ServiceDetailPage({ initialSlug = 'airtime', initialTitl
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transactionRef, setTransactionRef] = useState('');
+  const [paidAt, setPaidAt] = useState<string | null>(null);
   const [formResetKey, setFormResetKey] = useState(0);
   const [paymentError, setPaymentError] = useState('');
   const [draft, setDraft] = useState<ServiceDraft | null>(null);
@@ -257,6 +258,7 @@ export default function ServiceDetailPage({ initialSlug = 'airtime', initialTitl
               throw new Error('Your payment is still being confirmed. Please check again shortly.');
             }
             setTransactionRef(verification.txnRef);
+            setPaidAt(verification.completedAt);
             setIsProcessing(false);
             setPaystackRequest(null);
             setIsConfirmModalOpen(false);
@@ -406,10 +408,23 @@ export default function ServiceDetailPage({ initialSlug = 'airtime', initialTitl
 
       {isSuccessModalOpen && pendingPayment && (
         <PaymentSuccessDialog
-          totalMinor={pendingPayment.quote.totalMinor}
-          line={`${pendingPayment.providerName} ${SERVICE_LABEL_BY_SLUG[pendingPayment.slug]?.toLowerCase() ?? pendingPayment.slug} sent to ${maskRecipient(pendingPayment.recipientNumber)}`}
-          reference={transactionRef}
-          methodLabel={PAY_METHODS.find((m) => m.id === payMethod)?.label ?? 'Card'}
+          receipt={{
+            service: SERVICE_LABEL_BY_SLUG[pendingPayment.slug] ?? pendingPayment.slug,
+            provider: pendingPayment.providerName,
+            recipient: pendingPayment.recipientNumber,
+            amountMinor: pendingPayment.quote.amountMinor,
+            feeMinor: pendingPayment.quote.feeMinor,
+            totalMinor: pendingPayment.quote.totalMinor,
+            currency: pendingPayment.quote.currency,
+            reference: transactionRef,
+            orderReference: pendingPayment.order.reference,
+            paidAt,
+            methodLabel: PAY_METHODS.find((m) => m.id === payMethod)?.label ?? 'Card',
+            email: pendingPayment.email,
+            deliveryCode: pendingPayment.order.deliveryCode,
+            units: pendingPayment.order.units,
+            customerName: pendingPayment.order.customerName,
+          }}
           receiptHref={isAuthenticated ? '/dashboard/transactions' : undefined}
           guest={!isAuthenticated}
           onAgain={() => {

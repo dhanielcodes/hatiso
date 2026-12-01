@@ -4,6 +4,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Formik, Form } from 'formik';
 import * as Yup from 'yup';
+import { hasConsecutiveRun, NO_CONSECUTIVE_MESSAGE } from '@/lib/validation/schemas';
 import { toast } from 'sonner';
 import { Check, KeyRound, Mail } from 'lucide-react';
 import { PasswordField, SubmitButton, TextField } from '@/components/forms';
@@ -29,6 +30,7 @@ const step3Schema = Yup.object({
     .min(8, 'At least 8 characters')
     .matches(/[A-Z]/, 'At least 1 uppercase letter')
     .matches(/[0-9]/, 'At least 1 number')
+    .test('no-consecutive', NO_CONSECUTIVE_MESSAGE, (v = '') => !hasConsecutiveRun(v))
     .required('Password is required'),
   confirmPassword: Yup.string()
     .oneOf([Yup.ref('password')], 'Passwords do not match')

@@ -285,9 +285,11 @@ The landing, auth, service, contact, banks and 404 pages use the Hatiso redesign
   - The hero has a live receipt that follows the form.
   - Under it is "Select a service below to continue": a row of service tiles with round arrows (`ServiceTabsSelector`), where the chosen tile is Carbon.
   - Then comes one centred white form card (`ServicePaymentForm`, marketplace variant). The service name and a one-line prompt (`SERVICE_PROMPTS`) sit at the top. Select biller shows round logos on a grey panel (`ProviderSelector` with `look="circles"`), followed by the API's fields. Amount sits on a grey panel with six "Top up" amounts (`MARKETPLACE_QUICK_AMOUNTS`) and the amount field. The card ends with Email for receipt (optional) and Continue.
+  - **After a successful payment** the receipt pops up (`PaymentSuccessDialog` with `ReceiptCard` from `components/services/PaymentReceipt.tsx`): amount paid, service, provider, recipient, amount, fee, total, payment method, date, payment and order references, and the email the copy went to. When the order already has a token or PIN from the provider (e.g. prepaid electricity) it shows at the top with a copy button, along with units and customer name when sent. **Print or save** prints only the receipt (`.hz-print-receipt` in `globals.css`), so it can be saved as a PDF. Signed-in users also get **View in transactions**. The dashboard's Pay bills success step shows the same receipt.
   - The form is keyed by biller and product, so it remounts when either changes. The card's entrance animation (`hz-rise`) sits on a wrapper outside it, so picking another biller doesn't replay it.
   - The dashboard's Pay bills screen uses the same form with `variant="dashboard"` and keeps its own look.
 - **Auth pages** use `components/auth/AuthLayout.tsx` (form on the right, `AuthBrandPanel` photo panel on the left).
+- **Password rules** (sign-up, reset password, and Profile → change password): at least 8 characters, one uppercase letter and one number, and no 3 or more consecutive characters, whether repeated (`aaa`, `@@@`, `111`) or in a sequence up or down (`123`, `789`, `abc`, `321`). The guide under the password field (`components/auth/PasswordStrength.tsx`) lists them and ticks each one off; a symbol is suggested but optional. The forms check the same rules, and the consecutive-character check is `hasConsecutiveRun()` in `lib/validation/schemas.ts`.
 
 ---
 
@@ -295,7 +297,7 @@ The landing, auth, service, contact, banks and 404 pages use the Hatiso redesign
 
 The public Contact form (`/contact`; `/contact-us` redirects there) is sent to `POST /api/public/expressions-of-interest`. No sign-in is needed.
 
-It is for **businesses expressing interest** in working with Hatiso (billers, banks, partners), not customer support. The header ("Let's build with you.") and the subtext under "Register your interest" say so, and point customers who need help with a payment to Support in the dashboard. The topic chips (Sell on Hatiso, Bank partnership, Other partnership) only change the message placeholder. Phone is optional and only checked when filled in.
+It is for **businesses expressing interest** in working with Hatiso (billers, banks, partners), not customer support. The header ("Let's build with you.") and the subtext under "Register your interest" say so, and point customers who need help with a payment to Support in the dashboard. There's no topic picker: every enquiry is a business one. Phone is optional and only checked when filled in.
 
 | Field | Form label | Notes |
 | --- | --- | --- |
@@ -317,9 +319,9 @@ It is for **businesses expressing interest** in working with Hatiso (billers, ba
 
 ## Legal pages and cookie consent
 
-**Terms of use (`/terms`) and Privacy policy (`/privacy`)** are linked from the footer and the sign-up form.
+**Terms of use (`/terms`) and Privacy policy (`/privacy`)** are linked from the footer. On Create your account, the Terms of Service and Privacy Policy links open the text in a pop-up instead (`components/legal/LegalDialog.tsx`), so sign-up isn't lost; its **I agree** button ticks the agreement box.
 - Both use `components/legal/LegalPage.tsx`: the dark header with the navbar, an "On this page" contents list (sticky beside the text on wide screens), numbered sections with anchors, and a link to Contact.
-- The copy is **placeholder text**, and each page says so in a note at the top. Replace the `SECTIONS` arrays in `app/terms/page.tsx` and `app/privacy/page.tsx` with the signed-off text, and update the `updated` date.
+- The copy is **placeholder text**, and each page says so in a note at the top. The pages and the pop-up share one copy in `components/legal/legalContent.tsx` (`TERMS`, `PRIVACY`): replace the sections there with the signed-off text, and update the `updated` date.
 - The Privacy policy's Cookies section has the id `cookies`, so `/privacy#cookies` opens it (the cookie banner links there).
 
 **Cookie banner** (`components/CookieConsentBanner.tsx`, mounted in `app/providers.tsx` so it covers every page):

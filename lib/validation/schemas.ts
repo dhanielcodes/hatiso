@@ -26,6 +26,31 @@ export const loosePhoneSchema = Yup.string()
   .min(7, 'Phone number is too short')
   .required('Phone number is required');
 
+/**
+ * True when the password has 3 or more consecutive characters: the same one repeated ("aaa", "@@@", "111") or a
+ * run going up or down ("123", "789", "abc", "321"). Letters are compared without case. Used by the password
+ * guide (components/auth/PasswordStrength.tsx) and every password form.
+ */
+export function hasConsecutiveRun(password: string, length = 3) {
+  const chars = password.toLowerCase();
+  let repeat = 1;
+  let up = 1;
+  let down = 1;
+  for (let i = 1; i < chars.length; i++) {
+    const diff = chars.charCodeAt(i) - chars.charCodeAt(i - 1);
+    // Only letters and digits count as a sequence ("9:" or "z{" are next to each other in ASCII but aren't one).
+    const sameKind = /[a-z]/.test(chars[i]) === /[a-z]/.test(chars[i - 1]) && /\d/.test(chars[i]) === /\d/.test(chars[i - 1]);
+    const alnum = /[a-z0-9]/.test(chars[i]) && /[a-z0-9]/.test(chars[i - 1]) && sameKind;
+    repeat = diff === 0 ? repeat + 1 : 1;
+    up = alnum && diff === 1 ? up + 1 : 1;
+    down = alnum && diff === -1 ? down + 1 : 1;
+    if (repeat >= length || up >= length || down >= length) return true;
+  }
+  return false;
+}
+
+export const NO_CONSECUTIVE_MESSAGE = 'Avoid 3 or more consecutive characters, like 123, abc or @@@';
+
 export const passwordSchema = Yup.string()
   .min(8, 'Password must be at least 8 characters')
   .required('Password is required');
@@ -146,7 +171,6 @@ export const registerSchema = Yup.object({
 
 /** Contact form, sent to POST /api/public/expressions-of-interest. Role, phone and website are optional. */
 export const contactSchema = Yup.object({
-  topic: Yup.string().required(),
   contactName: requiredString('Your name'),
   contactRole: Yup.string().trim().default(''),
   email: emailSchema,
