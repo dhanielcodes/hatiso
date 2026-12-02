@@ -249,14 +249,20 @@ export const PRIVACY: LegalDoc = {
       body: (
         <>
           <p>
-            Cookies are small files saved by your browser. Hatiso uses two
-            kinds:
+            Cookies are small files saved by your browser, along with similar
+            browser storage. Hatiso uses these kinds:
           </p>
           <ul>
             <li>
               <strong>Essential cookies</strong> keep you signed in, remember
               your theme and keep the site secure. Hatiso can&apos;t work
               without them.
+            </li>
+            <li>
+              <strong>Visit counting</strong> saves a random visitor ID in your
+              browser, so we can count visits and how long they last on the
+              public pages. It doesn&apos;t identify you and isn&apos;t shared
+              with advertisers. It runs whichever option you choose.
             </li>
             <li>
               <strong>Analytics cookies</strong> help us understand how the site

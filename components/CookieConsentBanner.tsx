@@ -25,8 +25,8 @@ export default function CookieConsentBanner() {
         <div className="min-w-0">
           <h2 className="text-base font-bold">We use cookies</h2>
           <p className="mt-1 text-sm leading-relaxed text-silver">
-            Essential cookies keep Hatiso working and secure. With your permission we&apos;ll also use analytics
-            cookies to see how the site is used and improve it.{' '}
+            Essential cookies keep Hatiso working and secure, and we count visits with a random ID. With your
+            permission we&apos;ll also use analytics cookies to see how the site is used and improve it.{' '}
             <Link href="/privacy#cookies" className="font-semibold text-cloud underline underline-offset-2 hover:text-white">
               Cookie policy
             </Link>

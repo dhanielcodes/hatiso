@@ -32,7 +32,8 @@ interface BackendErrorResponse {
   data?: BackendErrorDetails;
 }
 
-const BASE_URL =
+/** The API host. Exported for calls that must skip this client's interceptors (lib/analytics/marketplaceVisits.ts). */
+export const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ||
   'https://f866-154-120-96-18.ngrok-free.app';
 

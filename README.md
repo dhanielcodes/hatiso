@@ -20,6 +20,7 @@ This README is for frontend developers joining the project. It covers how to run
 - [Public pages redesign](#public-pages-redesign)
 - [Contact form](#contact-form)
 - [Legal pages and cookie consent](#legal-pages-and-cookie-consent)
+- [Marketplace visit tracking](#marketplace-visit-tracking)
 - [Home page configuration](#home-page-configuration)
 - [Endpoint structure](#endpoint-structure)
 - [Forms](#forms)
@@ -327,10 +328,26 @@ It is for **businesses expressing interest** in working with Hatiso (billers, ba
 **Cookie banner** (`components/CookieConsentBanner.tsx`, mounted in `app/providers.tsx` so it covers every page):
 - It shows on a visitor's first visit until they choose **Accept all** or **Essential only**, then stays hidden.
 - The choice is kept in this browser under the `localStorage` key `hasito_cookie_consent` (`'all'` or `'essential'`). If storage is blocked, the choice lasts for that visit only. To see the banner again, remove the key or clear the site's data.
-- `lib/consent/cookieConsent.ts` has `getCookieConsent()`, `setCookieConsent()` and the `useCookieConsent()` hook. There are no analytics cookies yet. When analytics is added, load it only when the consent is `'all'`.
+- `lib/consent/cookieConsent.ts` has `getCookieConsent()`, `setCookieConsent()` and the `useCookieConsent()` hook. Analytics cookies should load only when the consent is `'all'`. [Marketplace visit tracking](#marketplace-visit-tracking) is the exception: it counts every visitor, and the banner and privacy policy say so.
 - Nothing renders during server rendering, so the page doesn't flash the banner for visitors who already chose.
 
 The navbar has no **language switch** (`uiStore` has no `language`); the site is English only.
+
+---
+
+## Marketplace visit tracking
+
+Visits and sessions on the public pages are recorded for the admin (`lib/analytics/marketplaceVisits.ts`, run by `components/MarketplaceVisitTracker.tsx`, mounted in `app/providers.tsx`). No sign-in is needed.
+
+| Endpoint | When | Body |
+|---|---|---|
+| `POST /api/public/marketplace/visits/start` | A visitor opens the Marketplace, or their session has expired | `{}` the first time, then `{ "visitorToken": "…" }` |
+| `POST /api/public/marketplace/visits/heartbeat` | Every `heartbeatSeconds` (30) while the page is visible | `{ "sessionToken": "…" }` |
+
+- **Every visitor:** it runs on every public page whatever the visitor chose on the cookie banner, but never on `/dashboard`. The cookie banner and the privacy policy's Cookies section say so (visit counting with a random visitor ID).
+- **Tokens:** the visitor token is kept in `localStorage` (`hasito_visitor_token`) for future visits. The session (`hasito_visit_session`: token, heartbeat and idle timeout, last recorded time) is kept in `sessionStorage`, so moving between pages or reloading continues the same session.
+- **Heartbeats** stop while the tab is hidden and resume when it's visible again. A session expires after `idleTimeoutSeconds` (1800) without a heartbeat. After that, or if a heartbeat comes back `recorded: false` or is rejected, the next beat starts a new session with the saved visitor token.
+- **Fails silently:** the calls use plain `fetch`, not `apiClient`, so there's no auth header, no error toast, and a failure can never sign anyone out. If the endpoints answer 404, tracking stops for the rest of that tab.
 
 ---
 
