@@ -1,7 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Toaster } from 'sonner';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import MarketplaceVisitTracker from '@/components/MarketplaceVisitTracker';
@@ -23,7 +23,10 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       {children}
       <CookieConsentBanner />
-      <MarketplaceVisitTracker />
+      {/* usePathname() is only known at request time; Suspense keeps it from blocking prerendering. */}
+      <Suspense fallback={null}>
+        <MarketplaceVisitTracker />
+      </Suspense>
       <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );

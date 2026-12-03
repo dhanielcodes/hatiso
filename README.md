@@ -338,7 +338,7 @@ The navbar has no **language switch** (`uiStore` has no `language`); the site is
 
 ## Marketplace visit tracking
 
-Visits and sessions on the public pages are recorded for the admin (`lib/analytics/marketplaceVisits.ts`, run by `components/MarketplaceVisitTracker.tsx`, mounted in `app/providers.tsx`). No sign-in is needed.
+Visits and sessions on the public pages are recorded for the admin (`lib/analytics/marketplaceVisits.ts`, run by `components/MarketplaceVisitTracker.tsx`, mounted in `app/providers.tsx` inside `<Suspense fallback={null}>`, because its `usePathname()` would otherwise block prerendering and fail `next build`). No sign-in is needed.
 
 | Endpoint | When | Body |
 |---|---|---|
