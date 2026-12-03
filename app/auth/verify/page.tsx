@@ -126,7 +126,7 @@ export default function VerifyPage() {
 
   return (
     <AuthLayout width={460}>
-            <StepIndicator currentStep={3} />
+            <StepIndicator currentStep={2} />
 
             {raw === undefined ? (
               <div className="flex flex-col gap-4" aria-busy="true">

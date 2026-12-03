@@ -29,9 +29,9 @@ import type { ApiError } from '@/types';
 /* ─── Sign-up method ───────────────────────────────────────────── */
 type SignupMethod = 'email' | 'phone';
 
-/* ─── Step schemas ─────────────────────────────────────────────── */
-// Only the field for the selected method is validated as required.
-const buildStep1Schema = (method: SignupMethod) =>
+/* ─── Schema ───────────────────────────────────────────────────── */
+// One step: details and password together. Only the field for the selected method is validated as required.
+const buildSchema = (method: SignupMethod) =>
   Yup.object({
     fullName: Yup.string()
       .trim()
@@ -56,11 +56,7 @@ const buildStep1Schema = (method: SignupMethod) =>
           .matches(/^(\+?234|0)?[789][01]\d{8}$/, 'Enter a valid Nigerian phone number')
           .required('Phone number is required')
         : Yup.string(),
-    agreeTerms: Yup.boolean().oneOf([true], 'You must agree to the Terms of Service').required(),
-  });
-
-const step2Schema = Yup.object({
-  password: Yup.string()
+    password: Yup.string()
     .min(8, 'At least 8 characters')
     .matches(/[A-Z]/, 'At least 1 uppercase letter')
     .matches(/[0-9]/, 'At least 1 number')
@@ -69,7 +65,8 @@ const step2Schema = Yup.object({
   confirmPassword: Yup.string()
     .oneOf([Yup.ref('password')], 'Passwords do not match')
     .required('Please confirm your password'),
-});
+    agreeTerms: Yup.boolean().oneOf([true], 'You must agree to the Terms of Service').required(),
+  });
 
 /* ─── Shared button style ───────────────────────────────────────── */
 const BTN = AUTH_PRIMARY;
@@ -126,7 +123,7 @@ function errorMessage(error: unknown, fallback: string) {
   return typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string' ? error.message : fallback;
 }
 
-/* ─── Saved step-1 data ─────────────────────────────────────────── */
+/* ─── Saved details (kept when going back from the code screen) ─── */
 interface Step1Data {
   fullName: string;
   method: SignupMethod;
@@ -139,7 +136,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { login } = useAuthStore();
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [step1Data, setStep1Data] = useState<Step1Data>({
     fullName: '',
     method: 'email',
@@ -166,14 +163,14 @@ export default function RegisterPage() {
   const goToVerification = (context: VerificationContext) => {
     saveVerificationContext(context);
     setVerification(context);
-    setStep(3);
+    setStep(2);
   };
 
   /* ── Code accepted: the account is active ── */
   const handleVerified = async (context: VerificationContext) => {
     clearVerificationContext();
     try {
-      // Sign straight in with the password from step 2. If it doesn't match (e.g. a repeated
+      // Sign straight in with the password from step 1. If it doesn't match (e.g. a repeated
       // sign-up with a different password), the user signs in on the login page instead.
       await login({ emailOrPhone: context.contact ?? '', password: savedPassword });
     } catch {
@@ -191,10 +188,8 @@ export default function RegisterPage() {
         width={460}
         back={
           step === 2
-            ? { onClick: () => { setRegisterError(''); setStep(1); } }
-            : step === 3
-              ? { onClick: () => { clearVerificationContext(); setVerification(null); setStep(1); } }
-              : undefined
+            ? { onClick: () => { clearVerificationContext(); setVerification(null); setStep(1); } }
+            : undefined
         }
         aside={
           <>
@@ -208,34 +203,85 @@ export default function RegisterPage() {
             {/* Step indicator */}
             <StepIndicator currentStep={step} />
 
-            {/* ══ STEP 1: CREATE ACCOUNT ══════════════════════════ */}
+            {/* ══ STEP 1: DETAILS & PASSWORD, THEN REGISTER ═══════ */}
             {step === 1 && (
               <>
                 <AuthHeading title="Create your account.">
                   It takes about two minutes. You&apos;ll keep your receipts and saved numbers in one place.
                 </AuthHeading>
 
+                {registerError && (
+                  <div role="alert" className={AUTH_ERROR}>
+                    {registerError}
+                  </div>
+                )}
+
                 <Formik
                   initialValues={{
                     fullName: step1Data.fullName,
                     email: step1Data.email,
                     phone: step1Data.phone,
+                    password: savedPassword,
+                    confirmPassword: savedPassword,
                     agreeTerms: false as boolean,
                   }}
-                  validationSchema={buildStep1Schema(step1Data.method)}
-                  onSubmit={(values) => {
-                    setStep1Data((prev) => ({
-                      fullName: values.fullName.trim(),
-                      method: prev.method,
-                      // Only keep the contact for the chosen method
-                      email: prev.method === 'email' ? values.email.trim() : '',
-                      phone: prev.method === 'phone' ? values.phone.trim() : '',
-                    }));
+                  validationSchema={buildSchema(step1Data.method)}
+                  onSubmit={async (values) => {
                     setRegisterError('');
-                    setStep(2);
+                    const method = step1Data.method;
+                    const details: Step1Data = {
+                      fullName: values.fullName.trim(),
+                      method,
+                      // Only keep the contact for the chosen method
+                      email: method === 'email' ? values.email.trim() : '',
+                      phone: method === 'phone' ? values.phone.trim() : '',
+                    };
+                    setStep1Data(details);
+                    const parts = details.fullName.split(/\s+/);
+                    const firstName = parts[0] || 'User';
+                    const lastName = parts.slice(1).join(' ') || parts[0] || 'User';
+
+                    // Send only the contact the user signed up with
+                    const email = method === 'email' ? details.email.toLowerCase() : '';
+                    const phone = method === 'phone' ? formatNigerianPhone(details.phone) : null;
+                    const contact = email ? { email } : { phone };
+                    const identifier = email || phone || details.phone;
+
+                    try {
+                      const res = await register.mutateAsync({
+                        type: 'INDIVIDUAL',
+                        ...contact,
+                        password: values.password,
+                        firstName,
+                        lastName,
+                      });
+
+                      setSavedPassword(values.password);
+                      goToVerification(
+                        { userId: res.userId, purpose: res.purpose ?? purposeFor(identifier), contact: identifier, codeSentAt: Date.now() }
+                      );
+                    } catch (err: unknown) {
+                      // Signing up again with an email/phone whose sign-up was never verified:
+                      // pick that sign-up back up instead of creating another account.
+                      if (isAlreadyRegistered(err)) {
+                        try {
+                          const pending = await resume.mutateAsync(identifier);
+                          if (pending.verificationRequired && pending.userId) {
+                            setSavedPassword(values.password);
+                            goToVerification(
+                              { userId: pending.userId, purpose: pending.purpose ?? purposeFor(identifier), contact: identifier, codeSentAt: Date.now() }
+                            );
+                            return;
+                          }
+                        } catch {
+                          // Fall back to the registration error below.
+                        }
+                      }
+                      setRegisterError(errorMessage(err, 'Registration failed. Please verify your details.'));
+                    }
                   }}
                 >
-                  {({ setErrors, setTouched, setFieldValue }) => (
+                  {({ values, setErrors, setTouched, setFieldValue }) => (
                     <Form className="flex flex-col gap-5" noValidate>
                       <MethodTabs
                         value={step1Data.method}
@@ -281,6 +327,25 @@ export default function RegisterPage() {
                         />
                       )}
 
+                      <PasswordField
+                        name="password"
+                        label="Password"
+                        required
+                        variant="auth"
+                        autoComplete="new-password"
+                      />
+
+                      <PasswordStrength password={values.password} />
+
+                      <PasswordField
+                        name="confirmPassword"
+                        label="Confirm password"
+                        required
+                        variant="auth"
+                        placeholder="Type it again"
+                        autoComplete="new-password"
+                      />
+
                       <CheckboxField
                         name="agreeTerms"
                         variant="auth"
@@ -325,97 +390,6 @@ export default function RegisterPage() {
                         />
                       )}
 
-                      <SubmitButton className={BTN}>Continue<ArrowRight className="h-4 w-4" aria-hidden="true" /></SubmitButton>
-                    </Form>
-                  )}
-                </Formik>
-
-              </>
-            )}
-
-            {/* ══ STEP 2: CREATE PASSWORD & REGISTER ══════════════ */}
-            {step === 2 && (
-              <>
-                <AuthHeading title="Create a password.">
-                  You&apos;ll use it with {isEmailMethod ? step1Data.email : step1Data.phone} to sign in.
-                </AuthHeading>
-
-                {registerError && (
-                  <div role="alert" className={AUTH_ERROR}>
-                    {registerError}
-                  </div>
-                )}
-
-                <Formik
-                  initialValues={{ password: savedPassword, confirmPassword: savedPassword }}
-                  validationSchema={step2Schema}
-                  onSubmit={async (values) => {
-                    setRegisterError('');
-                    const parts = step1Data.fullName.trim().split(/\s+/);
-                    const firstName = parts[0] || 'User';
-                    const lastName = parts.slice(1).join(' ') || parts[0] || 'User';
-
-                    // Send only the contact the user signed up with
-                    const email = step1Data.method === 'email' ? step1Data.email.trim().toLowerCase() : '';
-                    const phone = step1Data.method === 'phone' ? formatNigerianPhone(step1Data.phone) : null;
-                    const contact = email ? { email } : { phone };
-                    const identifier = email || phone || step1Data.phone.trim();
-
-                    try {
-                      const res = await register.mutateAsync({
-                        type: 'INDIVIDUAL',
-                        ...contact,
-                        password: values.password,
-                        firstName,
-                        lastName,
-                      });
-
-                      setSavedPassword(values.password);
-                      goToVerification(
-                        { userId: res.userId, purpose: res.purpose ?? purposeFor(identifier), contact: identifier, codeSentAt: Date.now() }
-                      );
-                    } catch (err: unknown) {
-                      // Signing up again with an email/phone whose sign-up was never verified:
-                      // pick that sign-up back up instead of creating another account.
-                      if (isAlreadyRegistered(err)) {
-                        try {
-                          const pending = await resume.mutateAsync(identifier);
-                          if (pending.verificationRequired && pending.userId) {
-                            setSavedPassword(values.password);
-                            goToVerification(
-                              { userId: pending.userId, purpose: pending.purpose ?? purposeFor(identifier), contact: identifier, codeSentAt: Date.now() }
-                            );
-                            return;
-                          }
-                        } catch {
-                          // Fall back to the registration error below.
-                        }
-                      }
-                      setRegisterError(errorMessage(err, 'Registration failed. Please verify your details.'));
-                    }
-                  }}
-                >
-                  {({ values }) => (
-                    <Form className="flex flex-col gap-5" noValidate>
-                      <PasswordField
-                        name="password"
-                        label="Password"
-                        required
-                        variant="auth"
-                        autoComplete="new-password"
-                      />
-
-                      <PasswordStrength password={values.password} />
-
-                      <PasswordField
-                        name="confirmPassword"
-                        label="Confirm password"
-                        required
-                        variant="auth"
-                        placeholder="Type it again"
-                        autoComplete="new-password"
-                      />
-
                       <SubmitButton
                         disabled={isRegistering}
                         className={`${BTN} mt-1`}
@@ -432,11 +406,12 @@ export default function RegisterPage() {
                     </Form>
                   )}
                 </Formik>
+
               </>
             )}
 
-            {/* ══ STEP 3: VERIFY CONTACT ══════════════════════════ */}
-            {step === 3 && verification && (
+            {/* ══ STEP 2: VERIFY CONTACT ══════════════════════════ */}
+            {step === 2 && verification && (
               <>
                 <VerifyContactPanel
                   context={verification}

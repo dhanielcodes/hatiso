@@ -2,16 +2,16 @@
 
 import React from 'react';
 
-const STEPS = ['Your details', 'Password', 'Verify'];
+const STEPS = ['Your details', 'Verify'];
 
 interface StepIndicatorProps {
-  currentStep: 1 | 2 | 3;
+  currentStep: 1 | 2;
 }
 
-/** Three-part progress bar shown above each sign-up step. Done and current steps fill in Carbon. */
+/** Two-part progress bar shown above each sign-up step (details and password, then the code). Done and current steps fill in Carbon. */
 export default function StepIndicator({ currentStep }: StepIndicatorProps) {
   return (
-    <ol aria-label="Sign-up progress" className="grid grid-cols-3 gap-2.5">
+    <ol aria-label="Sign-up progress" className="grid grid-cols-2 gap-2.5">
       {STEPS.map((label, idx) => {
         const num = idx + 1;
         const reached = num <= currentStep;
