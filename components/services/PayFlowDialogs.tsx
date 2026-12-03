@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { Check, Lock, X } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import { PrintReceiptButton, ReceiptCard, type ReceiptData } from './PaymentReceipt';
 
 /** PayFlow board: confirm, processing and success dialogs around the Paystack checkout. */
@@ -139,7 +139,8 @@ export function ProcessingDialog({ title = 'Preparing your payment' }: { title?:
 
 /**
  * After a successful payment: the full receipt (components/services/PaymentReceipt.tsx) with Print or save,
- * a link to the dashboard's transactions for signed-in users, and Make another payment.
+ * a link to the dashboard's transactions for signed-in users, Make another payment and Done. The header (with
+ * the close button) stays pinned while the receipt scrolls.
  */
 export function PaymentSuccessDialog({
   receipt,
@@ -158,7 +159,8 @@ export function PaymentSuccessDialog({
   return (
     <Backdrop onClose={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Payment receipt" className={PANEL}>
-        <div className="flex items-center justify-between px-6 pt-5 print:hidden">
+        {/* Sticky, so the close button stays in reach while the receipt is scrolled. */}
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-white px-6 pt-5 pb-3 print:hidden">
           <h2 className="text-base font-semibold">Receipt</h2>
           <button
             type="button"
@@ -169,7 +171,7 @@ export function PaymentSuccessDialog({
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="px-6 pt-4">
+        <div className="px-6 pt-1">
           <ReceiptCard data={receipt} />
         </div>
         <div className="flex flex-col gap-2.5 px-6 pt-5 pb-6 print:hidden">
@@ -190,6 +192,13 @@ export function PaymentSuccessDialog({
             className="hz-press inline-flex min-h-12 items-center justify-center rounded-[10px] bg-carbon text-sm font-medium text-cloud hover:bg-graphite"
           >
             Make another payment
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="hz-press inline-flex min-h-12 items-center justify-center rounded-[10px] border border-grey-150 bg-white text-sm font-medium hover:border-grey-400"
+          >
+            Done
           </button>
           {guest && (
             <span className="text-center text-[13px] text-grey-600">

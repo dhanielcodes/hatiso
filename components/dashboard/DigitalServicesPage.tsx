@@ -92,13 +92,14 @@ function ModalShell({ children, onClose, canClose, title }: { children: React.Re
   return (
     <div className="hz-dialog fixed inset-0 z-50 flex items-center justify-center bg-ink-729/45 p-4 backdrop-blur-sm">
       <div className="max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-surface text-slate-900 shadow-2xl">
-        <div className="flex items-start justify-between px-6 pb-5 pt-6 sm:px-8">
+        {/* Sticky, so the close button stays in reach while a long step (the receipt) is scrolled. */}
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 bg-surface px-6 pb-5 pt-6 sm:px-8">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand-305">Quick payment</p>
             <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{title}</h1>
           </div>
-          <button type="button" onClick={onClose} disabled={!canClose} aria-label="Close payment flow" className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40">
-            <X className="h-5 w-5" />
+          <button type="button" onClick={onClose} disabled={!canClose} aria-label="Close payment flow" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40">
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
         {children}
@@ -149,6 +150,17 @@ export default function DigitalServicesPage() {
 
   const resetFlow = () => {
     setSelectedSlug(null);
+    setSelectedBillerCode(undefined);
+    setStep('service');
+    setPayment(null);
+    setVerified(null);
+    setIsProcessing(false);
+    setPaymentRequest(null);
+    setFormResetKey((key) => key + 1);
+  };
+
+  /** "Make another payment" after a receipt: back to the first step of the same service, pop-up still open. */
+  const payAgain = () => {
     setSelectedBillerCode(undefined);
     setStep('service');
     setPayment(null);
@@ -289,7 +301,8 @@ export default function DigitalServicesPage() {
             />
             <div className="mt-5 grid gap-2.5 sm:grid-cols-2 print:hidden">
               <PrintReceiptButton />
-              <button type="button" onClick={resetFlow} className="min-h-12 rounded-xl bg-brand-305 text-sm font-semibold text-on-brand transition hover:bg-brand-361 active:scale-[0.98]">Make another payment</button>
+              <button type="button" onClick={payAgain} className="min-h-12 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 transition hover:border-slate-400 active:scale-[0.98]">Make another payment</button>
+              <button type="button" onClick={resetFlow} className="min-h-12 rounded-xl bg-brand-305 text-sm font-semibold text-on-brand transition hover:bg-brand-361 active:scale-[0.98] sm:col-span-2">Done</button>
             </div>
           </div>
         )}
