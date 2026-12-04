@@ -94,7 +94,10 @@ const SERVICE_ICONS: Record<string, { Icon: LucideIcon; tone: string }> = {
   INSURANCE: { Icon: ShieldCheck, tone: "bg-tone-22 text-warning-293" },
   BETTING: { Icon: Dices, tone: "bg-tone-60 text-info-416" },
 };
-const FALLBACK_SERVICE_ICON = { Icon: ReceiptText, tone: "bg-tone-37 text-ink-626" };
+const FALLBACK_SERVICE_ICON = {
+  Icon: ReceiptText,
+  tone: "bg-tone-37 text-ink-626",
+};
 
 function providerFor(productCode: string, productName: string) {
   const key = `${productCode} ${productName}`.toLowerCase();
@@ -105,9 +108,15 @@ function providerFor(productCode: string, productName: string) {
 const PERIOD_COPY: Record<string, { spent: string; previous: string }> = {
   "Last 7 days": { spent: "Spent this week", previous: "Last week" },
   "Last 30 days": { spent: "Spent this month", previous: "Last month" },
-  "Last 6 months": { spent: "Spent in 6 months", previous: "the 6 months before" },
+  "Last 6 months": {
+    spent: "Spent in 6 months",
+    previous: "the 6 months before",
+  },
 };
-const CUSTOM_COPY = { spent: "Spent this period", previous: "the period before" };
+const CUSTOM_COPY = {
+  spent: "Spent this period",
+  previous: "the period before",
+};
 
 function toDateString(date: Date) {
   const year = date.getFullYear();
@@ -153,7 +162,10 @@ function formatRange(from: string, to: string) {
 function formatBucketTitle(from: string, bucket: DashboardBucket) {
   const date = new Date(`${from}T00:00:00`);
   if (bucket === "MONTH")
-    return new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(date);
+    return new Intl.DateTimeFormat("en-US", {
+      month: "long",
+      year: "numeric",
+    }).format(date);
   const day = new Intl.DateTimeFormat("en-US", {
     weekday: bucket === "DAY" ? "long" : undefined,
     month: "short",
@@ -184,19 +196,41 @@ function bucketForRange(from: string, to: string): DashboardBucket {
   return "DAY";
 }
 
-const SUCCESS_STATUSES = new Set(["SUCCESSFUL", "FULFILLED", "SUCCESS", "COMPLETED"]);
-const PENDING_STATUSES = new Set(["PENDING", "INITIATED", "PROCESSING", "AWAITING_PAYMENT", "IN_PROGRESS"]);
+const SUCCESS_STATUSES = new Set([
+  "SUCCESSFUL",
+  "FULFILLED",
+  "SUCCESS",
+  "COMPLETED",
+]);
+const PENDING_STATUSES = new Set([
+  "PENDING",
+  "INITIATED",
+  "PROCESSING",
+  "AWAITING_PAYMENT",
+  "IN_PROGRESS",
+]);
 
 // SUCCESS / PENDING / FAILED pill, as in the design.
 function StatusBadge({ status }: { status: string }) {
-  const kind = SUCCESS_STATUSES.has(status) ? "success" : PENDING_STATUSES.has(status) ? "pending" : "failed";
+  const kind = SUCCESS_STATUSES.has(status)
+    ? "success"
+    : PENDING_STATUSES.has(status)
+      ? "pending"
+      : "failed";
   const tone =
     kind === "success"
       ? "bg-tone-58 text-success-445"
       : kind === "pending"
         ? "bg-tone-39 text-brand-333"
         : "bg-tone-73 text-danger-404";
-  const label = kind === "success" ? "Success" : kind === "pending" ? "Pending" : status === "FAILED" ? "Failed" : status.replace(/_/g, " ");
+  const label =
+    kind === "success"
+      ? "Success"
+      : kind === "pending"
+        ? "Pending"
+        : status === "FAILED"
+          ? "Failed"
+          : status.replace(/_/g, " ");
   return (
     <span
       className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide ${tone}`}
@@ -278,9 +312,10 @@ export default function DashboardPage() {
   const metrics = data
     ? (() => {
         const { spending, transactions, successRate } = data.summary;
-        const countChange = isNum(transactions.count) && isNum(transactions.previousCount)
-          ? transactions.count - transactions.previousCount
-          : null;
+        const countChange =
+          isNum(transactions.count) && isNum(transactions.previousCount)
+            ? transactions.count - transactions.previousCount
+            : null;
         return [
           {
             label: copy.spent,
@@ -315,7 +350,7 @@ export default function DashboardPage() {
               !isNum(successRate.changePercentagePoints) ||
               successRate.changePercentagePoints >= 0,
           },
-          {
+          /* {
             label: "Reward points",
             value:
               data.rewards.available && data.rewards.points !== null
@@ -324,7 +359,7 @@ export default function DashboardPage() {
             change: data.rewards.available ? "Available" : "Not available",
             detail: data.rewards.available ? "to redeem" : "",
             positive: true,
-          },
+          }, */
         ];
       })()
     : [];
@@ -505,11 +540,17 @@ export default function DashboardPage() {
                     </p>
                     <p className="mt-2 text-[15px]">
                       <span
-                        className={metric.positive ? "text-success-417" : "text-danger-404"}
+                        className={
+                          metric.positive
+                            ? "text-success-417"
+                            : "text-danger-404"
+                        }
                       >
                         {metric.change}
                       </span>
-                      {metric.detail && <span className="text-tone-304"> {metric.detail}</span>}
+                      {metric.detail && (
+                        <span className="text-tone-304"> {metric.detail}</span>
+                      )}
                     </p>
                   </article>
                 ))}
@@ -549,7 +590,8 @@ export default function DashboardPage() {
                           />
                         </span>
                       )}
-                      vs {period === "Custom range" ? "previous period" : period}
+                      vs{" "}
+                      {period === "Custom range" ? "previous period" : period}
                     </p>
                   )}
                 </>
@@ -568,12 +610,14 @@ export default function DashboardPage() {
             </div>
           </article>
           <article className="rounded-xl border border-tone-98 bg-surface p-5 sm:p-6">
-            <h2 className="text-xl font-medium text-tone-744">Digital Services usage</h2>
+            <h2 className="text-xl font-medium text-tone-744">
+              Digital Services usage
+            </h2>
             <div className="relative mx-auto mt-2 h-[290px] max-w-[400px]">
               {isLoading ? (
                 <ChartSkeleton shape="donut" label="Loading service usage" />
               ) : usageData.length ? (
-                <ServiceUsageChart data={usageData} callouts />
+                <ServiceUsageChart data={usageData} />
               ) : (
                 <p className="pt-24 text-center text-sm text-slate-500">
                   No service usage yet.
@@ -603,7 +647,9 @@ export default function DashboardPage() {
         <section className="hz-rise grid gap-5 [--d:4] xl:grid-cols-[1.85fr_.95fr]">
           <article className="rounded-xl border border-tone-98 bg-surface p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-xl font-medium text-tone-744">Recent Transaction</h2>
+              <h2 className="text-xl font-medium text-tone-744">
+                Recent Transaction
+              </h2>
               <Link
                 href="/dashboard/transactions"
                 className="inline-flex items-center gap-2 text-[17px] text-brand-333"
@@ -616,7 +662,10 @@ export default function DashboardPage() {
                 <ListSkeleton rows={3} label="Loading recent transactions" />
               ) : data?.recentTransactions.length ? (
                 data.recentTransactions.slice(0, 5).map((transaction) => {
-                  const provider = providerFor(transaction.productCode, transaction.productName);
+                  const provider = providerFor(
+                    transaction.productCode,
+                    transaction.productName,
+                  );
                   return (
                     <div
                       key={transaction.txnRef}
@@ -629,7 +678,8 @@ export default function DashboardPage() {
                           {transaction.recipient || transaction.productName}
                         </p>
                         <p className="mt-1 truncate text-[15px] text-tone-405">
-                          {serviceName(transaction.serviceType)} - {provider?.name ?? transaction.productName}
+                          {serviceName(transaction.serviceType)} -{" "}
+                          {provider?.name ?? transaction.productName}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-4">

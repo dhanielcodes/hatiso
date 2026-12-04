@@ -215,7 +215,7 @@ Someone who started signing up but never verified their email or phone is sent b
   - A green or red change pill shows "vs Last 7 days".
   - `SpendingChart` runs with `variant="overview"`: lower-case compact axis ("4m"), vertical gridlines only, and a card tooltip with the full date and amount.
   - Analytics still uses the default variant.
-- **Digital Services usage:** a pie with callout labels (`ServiceUsageChart` with `callouts`). Names and colours per service are in `SERVICE_META`.
+- **Digital Services usage:** a plain pie (`ServiceUsageChart`) with no labels on the chart; the legend beside it and the hover tooltip give each service and its share. Names and colours per service are in `SERVICE_META`.
 - **Recent Transaction:** the last 5. Each row shows:
   - An icon for the service category (`serviceType`): phone for Airtime, signal for Data, Wi-Fi for Internet, bolt for Electricity, TV for Cable TV, cap for Education, shield for Insurance, dice for Betting, and a receipt for anything else. Icons and tints are in `SERVICE_ICONS` and match the Digital services page. In dark mode the circle uses the page background (`tone-44`), because some themes flatten the light tints to the card colour there. (Provider logos were dropped because the small images looked blurry.)
   - The recipient (falls back to the product name), with "Service - Provider" underneath. Provider names come from `PROVIDERS`.
@@ -766,6 +766,7 @@ The React Query defaults in `app/providers.tsx` are: retry once, no refetch on w
   - Props: `x`/`y` (the anchor point), `title`, `rows` (`label`, `value`, optional `color` swatch and `dashed`), `edge` and `placement`.
   - `tooltipEdge(index, count)` returns the `edge` that keeps the card inside the chart near the left and right sides.
   - `placement="below"` opens the card under the anchor. Use it where the chart sits in a scroll container (`overflow-x-auto` also clips vertically), as the heatmap's top rows do.
+  - Analytics period: opens on **All time** (`ALL_TIME_FROM`, 1 Jan 2026, to today, by month). The select also has Last 7 days, Last 30 days, Last month (the previous calendar month, by week) and Last 6 months; the date button sets a custom range.
   - Analytics "This month vs last month": hover or move along the chart (or focus it and use ← / →) to see the day with both months' running totals. A guide line and dots mark the day.
   - Analytics "When you pay": hover or tab to a cell to see the day, time of day and number of payments.
 - **Auth brand panel** (`components/auth/AuthBrandPanel.tsx`) is the left side of login, register and forgot-password on desktop:

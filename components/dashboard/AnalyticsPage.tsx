@@ -123,6 +123,9 @@ function formatRange(from: string, to: string) {
     return `${formatter.format(new Date(`${from}T00:00:00`))} – ${formatter.format(new Date(`${to}T00:00:00`))}`;
 }
 
+/** Start of "All time": before Hatiso's first transactions, so every payment falls inside it. */
+const ALL_TIME_FROM = '2026-01-01';
+
 // Pick a sensible chart bucket for a custom range
 function bucketForRange(from: string, to: string): DashboardBucket {
     const days = Math.round((new Date(`${to}T00:00:00`).getTime() - new Date(`${from}T00:00:00`).getTime()) / 86_400_000) + 1;
@@ -377,9 +380,10 @@ function CumulativeChart({
 export default function AnalyticsPage() {
     const heatColors = heatColorsFor(useTheme(), useColorMode());
     const { user } = useAuthStore();
-    const [period, setPeriod] = useState('Last month');
+    // Opens on All time; the select and the date picker narrow it.
+    const [period, setPeriod] = useState('All time');
     const [isRangePickerOpen, setIsRangePickerOpen] = useState(false);
-    const [customRange, setCustomRange] = useState<{ from?: string; to?: string; bucket: DashboardBucket } | null>({ bucket: 'MONTH' });
+    const [customRange, setCustomRange] = useState<{ from?: string; to?: string; bucket: DashboardBucket } | null>(null);
     const [pendingFrom, setPendingFrom] = useState('');
     const [pendingTo, setPendingTo] = useState('');
     const today = useClientDate();
@@ -387,8 +391,18 @@ export default function AnalyticsPage() {
     const { from, to, bucket } = useMemo(() => {
         if (customRange) return customRange;
         if (!today) return { from: '', to: '', bucket: 'MONTH' as DashboardBucket };
+        if (period === 'All time') {
+            const allFrom = ALL_TIME_FROM < today ? ALL_TIME_FROM : today;
+            return { from: allFrom, to: today, bucket: bucketForRange(allFrom, today) };
+        }
         const end = new Date(`${today}T00:00:00`);
         const start = new Date(end);
+        if (period === 'Last month') {
+            // The previous calendar month, 1st to last day.
+            const first = new Date(end.getFullYear(), end.getMonth() - 1, 1);
+            const last = new Date(end.getFullYear(), end.getMonth(), 0);
+            return { from: toDateString(first), to: toDateString(last), bucket: 'WEEK' as DashboardBucket };
+        }
         if (period === 'Last 30 days') start.setDate(end.getDate() - 29);
         else if (period === 'Last 6 months') start.setMonth(end.getMonth() - 5, 1);
         else start.setDate(end.getDate() - 6);
@@ -507,6 +521,7 @@ export default function AnalyticsPage() {
                                     }}
                                     className="appearance-none rounded-l-lg bg-transparent py-2.5 pl-3 pr-8 text-xs text-tone-678 outline-none"
                                 >
+                                    <option>All time</option>
                                     <option>Last 7 days</option>
                                     <option>Last 30 days</option>
                                     <option>Last month</option>

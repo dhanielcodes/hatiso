@@ -13,7 +13,6 @@ import {
   PieController,
   PointElement,
   Tooltip,
-  type Plugin,
   type TooltipItem,
   type TooltipModel,
 } from 'chart.js';
@@ -186,49 +185,9 @@ export function SpendingChart({ data, variant = 'default' }: { data: SpendingDat
 /**
  * Share of transactions per digital service.
  * `donut` draws a ring with rounded, slightly separated segments (analytics design);
- * otherwise a plain pie.
+ * otherwise a plain pie. Slice names come from the legend beside it and the hover tooltip.
  */
-/**
- * Pie callouts (dashboard design): each slice gets a leader line out to its name and "(51%)".
- * Labels go left or right of the pie depending on which side the slice is on.
- */
-function calloutPlugin(color: string, lineColor: string): Plugin<'pie' | 'doughnut'> {
-  return {
-    id: 'callouts',
-    afterDatasetsDraw(chart) {
-      const { ctx } = chart;
-      const meta = chart.getDatasetMeta(0);
-      const labels = (chart.data.labels ?? []) as string[];
-      const values = chart.data.datasets[0].data as number[];
-      ctx.save();
-      ctx.font = `400 13px ${getComputedStyle(chart.canvas).fontFamily || 'system-ui, sans-serif'}`;
-      meta.data.forEach((element, index) => {
-        if (!values[index]) return;
-        const arc = element as unknown as { x: number; y: number; startAngle: number; endAngle: number; outerRadius: number };
-        const mid = (arc.startAngle + arc.endAngle) / 2;
-        const right = Math.cos(mid) >= 0;
-        const edge = { x: arc.x + Math.cos(mid) * arc.outerRadius, y: arc.y + Math.sin(mid) * arc.outerRadius };
-        const elbow = { x: arc.x + Math.cos(mid) * (arc.outerRadius + 10), y: arc.y + Math.sin(mid) * (arc.outerRadius + 10) };
-        const end = { x: elbow.x + (right ? 12 : -12), y: elbow.y };
-        ctx.strokeStyle = lineColor;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(edge.x, edge.y);
-        ctx.lineTo(elbow.x, elbow.y);
-        ctx.lineTo(end.x, end.y);
-        ctx.stroke();
-        ctx.fillStyle = color;
-        ctx.textAlign = right ? 'left' : 'right';
-        const textX = end.x + (right ? 4 : -4);
-        ctx.fillText(labels[index], textX, end.y - 4);
-        ctx.fillText(`(${Math.round(values[index])}%)`, textX, end.y + 14);
-      });
-      ctx.restore();
-    },
-  };
-}
-
-export function ServiceUsageChart({ data, donut = false, callouts = false }: { data: UsageDatum[]; donut?: boolean; callouts?: boolean }) {
+export function ServiceUsageChart({ data, donut = false }: { data: UsageDatum[]; donut?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const mode = useColorMode();
@@ -265,15 +224,12 @@ export function ServiceUsageChart({ data, donut = false, callouts = false }: { d
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            // Room around the pie for the callout labels.
-            layout: callouts ? { padding: { top: 30, bottom: 30, left: 100, right: 100 } } : undefined,
             plugins: { legend: { display: false }, tooltip },
           },
-          plugins: callouts ? [calloutPlugin(themeColor('tone-405', '#7A7F8A'), themeColor('tone-114', '#DED8D4'))] : [],
         });
 
     return () => chart.destroy();
-  }, [data, donut, callouts, theme, mode]);
+  }, [data, donut, theme, mode]);
 
   return <canvas ref={canvasRef} aria-label="Digital services usage chart" role="img" />;
 }
