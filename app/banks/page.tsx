@@ -9,6 +9,7 @@ import BankOpenDialog from "@/components/banks/BankOpenDialog";
 import { useBanks } from "@/lib/queries/useBanks";
 import type { Bank } from "@/lib/api/banks";
 import { bankInitials, bankStatus, channelLabels, STATUS_DOT } from "@/lib/banks/bankDisplay";
+import ApiUnavailable from "@/components/ApiUnavailable";
 
 const rise = (d: number) => ({ "--d": d }) as React.CSSProperties;
 
@@ -18,7 +19,7 @@ export default function BanksPage() {
   const [channels, setChannels] = useState<string[]>([]);
   const [onlineOnly, setOnlineOnly] = useState(false);
   const [picked, setPicked] = useState<Bank | null>(null);
-  const { data: banks = [], isLoading, isError, refetch } = useBanks();
+  const { data: banks = [], isLoading, isError } = useBanks();
 
   const allChannels = useMemo(() => Array.from(new Set(banks.flatMap(channelLabels))), [banks]);
 
@@ -202,17 +203,7 @@ export default function BanksPage() {
                 ))}
               </div>
             ) : isError ? (
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-grey-150 bg-white p-12 text-center">
-                <Building2 className="h-10 w-10 text-grey-400" aria-hidden="true" />
-                <h3 className="text-lg font-semibold">We couldn&apos;t load the banks</h3>
-                <button
-                  type="button"
-                  onClick={() => refetch()}
-                  className="hz-press mt-1 inline-flex min-h-11 items-center rounded-[10px] bg-carbon px-5 text-sm font-medium text-cloud hover:bg-graphite"
-                >
-                  Try again
-                </button>
-              </div>
+              <ApiUnavailable title="We couldn't load the banks" className="py-12" />
             ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-grey-150 bg-white p-12 text-center">
                 <Building2 className="h-10 w-10 text-grey-400" aria-hidden="true" />

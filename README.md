@@ -724,6 +724,7 @@ The React Query defaults in `app/providers.tsx` are: retry once, no refetch on w
   - on `401`, where it logs the user out instead;
   - for `verification_required`, which the login page turns into a redirect;
   - for requests sent with `{ skipErrorToast: true }` (pass it as the axios config), where the page shows the error itself.
+  - for **GET requests on the public pages** (anywhere outside `/dashboard`, `isPublicPageLoad` in `lib/api/axios.ts`). When the backend is down these used to fire one toast per request and per retry. Instead, the page shows `components/ApiUnavailable.tsx` where the data should be: "We can't reach Hatiso right now" (or a more specific title), "Please come back later, or try again now." and a **Try again** button. Try again calls every endpoint the page uses again (`queryClient.refetchQueries({ type: 'active' })`) and shows "Trying again…" while they load. It is used for Popular Categories (`tone="dark"`), the home Banks section, the `/banks` page and the service form on `/categories/[slug]` and the dashboard's Pay bills. Form submissions (payments, contact, sign-up) still toast as before.
   - Don't toast HTTP failures again in components.
   - Only toast errors your own code throws, such as `new Error(...)`. `ProfilePage` has a `notifyError` helper that does exactly this.
 - **Success toasts are up to the component**: `toast.success('Profile updated.')`.

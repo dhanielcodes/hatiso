@@ -8,13 +8,14 @@ import BankOpenDialog from "@/components/banks/BankOpenDialog";
 import { useBanks } from "@/lib/queries/useBanks";
 import { pickFeatured, useMarketplacePageConfiguration } from "@/lib/queries/useMarketplace";
 import type { Bank } from "@/lib/api/banks";
+import ApiUnavailable from "@/components/ApiUnavailable";
 
 /** How many banks the home section shows before "See all Banks" when the admin hasn't picked featured banks. */
 const HOME_BANK_LIMIT = 12;
 
 export default function BanksSection() {
   const [selectedBank, setSelectedBank] = useState<Bank | null>(null);
-  const { data: allBanks = [], isLoading: banksLoading, isError, refetch } = useBanks();
+  const { data: allBanks = [], isLoading: banksLoading, isError } = useBanks();
   const { data: config, isPending: configLoading } = useMarketplacePageConfiguration();
   // The admin's featured banks (page configuration), in their order; otherwise the first HOME_BANK_LIMIT banks.
   const featured = config?.featuredBanks ?? [];
@@ -47,12 +48,7 @@ export default function BanksSection() {
 
         {/* Bank tiles from GET /banks. A bank's own colour stays inside its tile. */}
         {isError ? (
-          <div className="rounded-xl border border-dashed border-grey-150 p-10 text-center text-sm text-grey-600">
-            We couldn&apos;t load the banks.
-            <button type="button" onClick={() => refetch()} className="ml-2 font-semibold text-carbon underline">
-              Try again
-            </button>
-          </div>
+          <ApiUnavailable title="We couldn't load the banks" />
         ) : !isLoading && banks.length === 0 ? (
           <p className="text-center text-sm text-grey-600">No banks are available right now.</p>
         ) : (

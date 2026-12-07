@@ -21,6 +21,7 @@ import type {
 import { SERVICE_LABEL_BY_SLUG } from '@/lib/digitalServices/categoryServices';
 import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
 import { ALL_DIGITAL_SERVICES } from './ServiceTabsSelector';
+import ApiUnavailable from '@/components/ApiUnavailable';
 import ProviderSelector, {
   providerLogoSrc,
   type ProviderItem,
@@ -461,7 +462,7 @@ export default function ServicePaymentForm({ activeSlug, activeTitle, billers, i
       {(isLoading || isError || !initialValues) && (
         <div className={variant === 'dashboard' ? '' : 'mx-auto w-full max-w-[460px] rounded-2xl bg-white p-6 text-carbon'}>
           {isLoading ? <ServiceFormSkeleton /> : null}
-          {isError ? <p className="py-14 text-center text-sm text-status-error">We could not load services right now. Please try again.</p> : null}
+          {isError ? <ApiUnavailable title="We couldn't load this service" className="border-0 py-10" /> : null}
           {!isLoading && !isError && !initialValues ? <p className="py-14 text-center text-sm text-grey-600">No purchasable products are available for this service.</p> : null}
         </div>
       )}

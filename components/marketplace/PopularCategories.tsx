@@ -8,6 +8,7 @@ import { useDigitalServiceCategories } from '@/lib/queries/useDigitalServices';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { servicesForCategory } from '@/lib/digitalServices/categoryServices';
 import { pickFeatured, useMarketplacePageConfiguration } from '@/lib/queries/useMarketplace';
+import ApiUnavailable from '@/components/ApiUnavailable';
 
 // Custom precision SVG icons matching the exact iconography in the screenshot
 const CategoryIconMap: Record<string, React.ReactNode> = {
@@ -231,9 +232,7 @@ export default function PopularCategories() {
                 <Skeleton key={index} tone="dark" className="min-h-[164px] rounded-xl" />
               ))}
             {hasCategoryRequestError && (
-              <p className="col-span-full rounded-xl border border-dashed border-grey-800 p-8 text-center text-sm text-silver">
-                Available services are temporarily unavailable.
-              </p>
+              <ApiUnavailable tone="dark" title="We couldn't load the services" className="col-span-full" />
             )}
             {services.map((service) => {
               const icon = CategoryIconMap[service.visualSlug] || CategoryIconMap.airtime;

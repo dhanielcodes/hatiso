@@ -23,6 +23,15 @@ declare module 'axios' {
   }
 }
 
+/**
+ * Loading data on the public pages (any GET outside /dashboard) never gets a toast: those pages show
+ * components/ApiUnavailable.tsx ("come back later" with Try again) in place of the data instead. Without this, a
+ * backend that's down fires one toast per request (and per retry).
+ */
+function isPublicPageLoad(method?: string) {
+  return typeof window !== 'undefined' && method?.toLowerCase() === 'get' && !window.location.pathname.startsWith('/dashboard');
+}
+
 /** Errors the UI handles as a redirect, not as a failure, so they never get a toast. */
 const SILENT_ERROR_CODES = new Set(['verification_required']);
 
@@ -97,7 +106,10 @@ apiClient.interceptors.response.use(
         code: typeof body.data?.error === 'string' ? body.data.error : undefined,
         data: body.data,
       };
-      const silent = response.config.skipErrorToast || (formattedError.code && SILENT_ERROR_CODES.has(formattedError.code));
+      const silent =
+        response.config.skipErrorToast ||
+        isPublicPageLoad(response.config.method) ||
+        (formattedError.code && SILENT_ERROR_CODES.has(formattedError.code));
       if (typeof window !== 'undefined' && !silent) toast.error(formattedError.message);
       return Promise.reject(formattedError);
     }
@@ -118,7 +130,10 @@ apiClient.interceptors.response.use(
       code: typeof responseData?.data?.error === 'string' ? responseData.data.error : undefined,
       data: responseData?.data,
     };
-    const silent = error.config?.skipErrorToast || (formattedError.code && SILENT_ERROR_CODES.has(formattedError.code));
+    const silent =
+      error.config?.skipErrorToast ||
+      isPublicPageLoad(error.config?.method) ||
+      (formattedError.code && SILENT_ERROR_CODES.has(formattedError.code));
 
     if (typeof window !== 'undefined') {
 
