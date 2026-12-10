@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import HatisoLogo from '@/components/brand/HatisoLogo';
+import HatisoLogo from "@/components/brand/HatisoLogo";
 
 export default function Footer() {
   return (
@@ -118,14 +118,6 @@ export default function Footer() {
                     className="transition-colors hover:text-cloud"
                   >
                     Electricity
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/categories/betting"
-                    className="transition-colors hover:text-cloud"
-                  >
-                    Betting
                   </Link>
                 </li>
                 <li>
